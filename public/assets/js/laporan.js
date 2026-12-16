@@ -114,6 +114,15 @@ function openEditModal(id) {
     const row = findLaporanById(id);
     if (!row) { alert('Data laporan tidak ditemukan.'); return; }
 
+    const role = window.CURRENT_USER_ROLE || '';
+    const currentUserId = Number(window.CURRENT_USER_ID || 0);
+    const canEdit = role === 'admin'
+        || (role === 'pelapor' && currentUserId > 0 && Number(row.id_pelapor || 0) === currentUserId);
+    if (!canEdit) {
+        alert('Anda tidak memiliki izin untuk mengedit laporan ini.');
+        return;
+    }
+
     setFormMode('edit', id);
     clearLaporanHistory();
     clearLaporanComments();
@@ -682,6 +691,10 @@ function setFormMode(mode, id) {
     const isPelapor = (window.CURRENT_USER_ROLE || '') === 'pelapor';
     const statusSection = document.getElementById('laporanStatusSection');
     if (statusSection) statusSection.hidden = isPelapor;
+    const unitField = document.getElementById('unit');
+    if (unitField && !isView && isPelapor) {
+        unitField.disabled = true;
+    }
 
     const assignRow = document.getElementById('laporanAssignRow');
     if (assignRow) {

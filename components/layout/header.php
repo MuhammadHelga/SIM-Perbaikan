@@ -35,6 +35,7 @@ $layoutHeadScripts = $layoutHeadScripts ?? [];
         window.BASE_URL = <?= json_encode(BASE_URL) ?>;
         window.CSRF_TOKEN = <?= json_encode(csrfToken()) ?>;
         window.CURRENT_USER_ROLE = <?= json_encode($_SESSION['role'] ?? '') ?>;
+        window.CURRENT_USER_ID = <?= json_encode(isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : 0) ?>;
         window.CURRENT_USER_UNIT_ID = <?= json_encode(isset($_SESSION['id_ruangan']) ? (int) $_SESSION['id_ruangan'] : 0) ?>;
     </script>
 </head>

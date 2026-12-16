@@ -13,9 +13,11 @@ $userList     = $userList ?? [];
 $accFilter    = $accFilter ?? '';
 $kategoriFilter = $kategoriFilter ?? '';
 $teknisiFilter  = (int) ($teknisiFilter ?? 0);
-$roleUser     = $_SESSION['role'] ?? '';
-$isKabag      = $roleUser === 'kabag';
-$isPelapor    = $roleUser === 'pelapor';
+$roleUser      = $_SESSION['role'] ?? '';
+$isAdmin       = $roleUser === 'admin';
+$isKabag       = $roleUser === 'kabag';
+$isPelapor     = $roleUser === 'pelapor';
+$currentUserId = (int) ($_SESSION['user_id'] ?? 0);
 $pelaporUnitId = (int) ($_SESSION['id_ruangan'] ?? 0);
 $teknisiList  = array_values(array_filter(
     $userList,
@@ -504,15 +506,21 @@ require BASE_PATH . '/components/layout/header.php';
                                             <span class="material-symbols-outlined">task_alt</span> ACC
                                         </button>
                                         <?php endif; ?>
-                                    <?php elseif (!$isPelapor): ?>
-                                    <button type="button" class="icon-btn icon-btn--edit" title="Edit" onclick="openEditModal(<?= (int)$row['id'] ?>)">
-                                        <span class="material-symbols-outlined">edit</span>
-                                    </button>
-                                    <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
-                                    <button type="button" class="icon-btn icon-btn--delete" title="Hapus" onclick="confirmDelete(<?= (int)$row['id'] ?>)">
-                                        <span class="material-symbols-outlined">delete</span>
-                                    </button>
-                                    <?php endif; ?>
+                                    <?php else: ?>
+                                        <?php
+                                            $canEdit = $isAdmin
+                                                || ($isPelapor && $currentUserId > 0 && (int) ($row['id_pelapor'] ?? 0) === $currentUserId);
+                                        ?>
+                                        <?php if ($canEdit): ?>
+                                        <button type="button" class="icon-btn icon-btn--edit" title="Edit" onclick="openEditModal(<?= (int)$row['id'] ?>)">
+                                            <span class="material-symbols-outlined">edit</span>
+                                        </button>
+                                        <?php endif; ?>
+                                        <?php if ($isAdmin): ?>
+                                        <button type="button" class="icon-btn icon-btn--delete" title="Hapus" onclick="confirmDelete(<?= (int)$row['id'] ?>)">
+                                            <span class="material-symbols-outlined">delete</span>
+                                        </button>
+                                        <?php endif; ?>
                                     <?php endif; ?>
                                 </div>
                             </td>

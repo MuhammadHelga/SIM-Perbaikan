@@ -12,8 +12,8 @@
 
     define('DB_HOST', 'localhost');
     define('DB_PORT', 3306);
-    define('DB_USER', 'rahmanda');
-    define('DB_PASS', 'cj7alien');
+    define('DB_USER', 'root');
+    define('DB_PASS', '');
     define('DB_NAME', 'lkah');
 
     // Kunci untuk menandatangani cookie "Ingat akun saya" (rahasia)

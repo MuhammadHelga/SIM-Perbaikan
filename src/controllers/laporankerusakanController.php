@@ -31,6 +31,11 @@ class laporankerusakanController
         return (string) ($_SESSION['nama'] ?? $_SESSION['username'] ?? $default);
     }
 
+    private function isAdmin(): bool
+    {
+        return ($_SESSION['role'] ?? '') === 'admin';
+    }
+
     private function isPelapor(): bool
     {
         return ($_SESSION['role'] ?? '') === 'pelapor';
@@ -63,6 +68,22 @@ class laporankerusakanController
         $unitId = $this->pelaporUnitId();
 
         return $unitId > 0 && (int) ($row['id_ruangan'] ?? 0) === $unitId;
+    }
+
+    private function canEditReport(?array $row): bool
+    {
+        if (!$row) {
+            return false;
+        }
+        if ($this->isAdmin()) {
+            return true;
+        }
+        if (!$this->isPelapor() || !$this->canAccessReport($row)) {
+            return false;
+        }
+        $userId = $this->userId();
+
+        return $userId !== null && $userId > 0 && (int) ($row['id_pelapor'] ?? 0) === $userId;
     }
 
     // ===== HALAMAN =====
@@ -407,8 +428,24 @@ class laporankerusakanController
                 redirect($basePath . '/laporan');
             }
 
+            if (!$this->canEditReport($existing)) {
+                flash('error', 'Anda tidak memiliki izin untuk mengedit laporan ini.');
+                redirect($basePath . '/laporan');
+            }
+
             // Lengkapi field yang tidak dikirim dengan nilai lama (perilaku edit lama).
             $input = $_POST;
+            if ($this->isPelapor()) {
+                $unitId = $this->pelaporUnitId();
+                if ($unitId <= 0) {
+                    flash('error', 'Akun pelapor belum memiliki unit/ruangan. Hubungi admin IT.');
+                    redirect($basePath . '/laporan');
+                }
+                // Pelapor hanya mengubah isi laporan; unit, status, dan prioritas tetap terkunci.
+                $input['unit_id']   = $unitId;
+                $input['status']    = $existing['status_penanganan'];
+                $input['prioritas'] = $existing['prioritas'];
+            }
             if (!isset($input['prioritas']) || $input['prioritas'] === '') {
                 $input['prioritas'] = $existing['prioritas'];
             }
@@ -439,7 +476,7 @@ class laporankerusakanController
                     $this->userId(),
                     $this->actorName()
                 );
-                flash('success', 'Laporan berhasil diperbarui.');
+                flash('success', $this->isPelapor() ? 'Tiket berhasil diperbarui.' : 'Laporan berhasil diperbarui.');
             } catch (Throwable $e) {
                 app_log_error($e);
                 flash('error', 'Gagal memperbarui laporan. Periksa kembali data yang diisi.');
