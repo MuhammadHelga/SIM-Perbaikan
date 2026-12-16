@@ -6,7 +6,7 @@
 
 return function (Router $router, mysqli $conn, string $basePath, AuthService $authService): void {
     $router->any('/ruang', function () use ($conn, $basePath) {
-        requireLogin($basePath);
+        requireRole($basePath, ['admin', 'teknisi']);
 
         require_once __DIR__ . '/../services/RuangService.php';
         $ruangService = new RuangService($conn);
@@ -35,7 +35,7 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
 
     // Cetak rekap ruang: tabel tunggal (header berulang per halaman), tanpa paginasi.
     $router->any('/ruang/cetak', function () use ($conn, $basePath) {
-        requireLogin($basePath);
+        requireRole($basePath, ['admin', 'teknisi']);
 
         require_once __DIR__ . '/../services/RuangService.php';
         $ruangService = new RuangService($conn);
@@ -63,7 +63,7 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
 
     // Export CSV rekap ruang: mengikuti tahun, pencarian, dan urutan yang aktif.
     $router->get('/ruang/export', function () use ($conn, $basePath) {
-        requireLogin($basePath);
+        requireRole($basePath, ['admin', 'teknisi']);
 
         require_once __DIR__ . '/../services/RuangService.php';
         $ruangService = new RuangService($conn);

@@ -516,3 +516,30 @@
         padding: 12px 18px;
     }
 }
+
+/* Ticketing: penugasan teknisi & komentar */
+#laporanAssignRow[hidden],
+.laporan-comments[hidden] {
+    display: none;
+}
+
+.laporan-assign-action {
+    justify-content: flex-end;
+}
+
+.laporan-comment-form {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.laporan-comment-form textarea {
+    flex: 1;
+    padding-left: 12px;
+    min-height: 44px;
+}
+
+.laporan-comment-form .btn-simpan {
+    flex-shrink: 0;
+}

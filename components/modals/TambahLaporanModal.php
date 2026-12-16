@@ -8,6 +8,8 @@
  * oleh setFormMode() di public/assets/js/laporan.js lewat konstanta FORM_MODES.
  * Teks di bawah hanya nilai awal sebelum modal dibuka — ubah teksnya di sana.
  */
+$pelaporUnitId = (int) ($pelaporUnitId ?? 0);
+$teknisiList = $teknisiList ?? [];
 ?>
 <div class="modal-overlay" id="modal-form-laporan">
     <div class="form-card">
@@ -56,6 +58,19 @@
                 <div class="form-group"></div>
             </div>
 
+            <div class="form-group">
+                <label for="kategori">Kategori Masalah</label>
+                <div class="input-icon-wrapper">
+                    <span class="material-symbols-outlined field-icon">category</span>
+                    <select id="kategori" name="kategori" required>
+                        <option value="" disabled selected>Pilih Kategori</option>
+                        <?php foreach (tiketKategoriOptions() as $kat): ?>
+                            <option value="<?= htmlspecialchars($kat, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($kat, ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
             <h3 class="form-section-title">Lokasi &amp; Perangkat</h3>
             <div class="form-row">
                 <div class="form-group">
@@ -63,20 +78,20 @@
                     <div class="input-icon-wrapper">
                         <span class="material-symbols-outlined field-icon">meeting_room</span>
                         <select id="unit" name="unit_id" required>
-                            <option value="" disabled selected>Pilih Unit / Ruang</option>
+                            <option value="" disabled <?= $pelaporUnitId <= 0 ? 'selected' : '' ?>>Pilih Unit / Ruang</option>
                             <?php foreach (($ruanganList ?? []) as $ruangan): ?>
-                                <option value="<?= (int)$ruangan['id'] ?>"><?= htmlspecialchars($ruangan['nama_ruangan']) ?></option>
+                                <option value="<?= (int)$ruangan['id'] ?>" <?= $pelaporUnitId === (int)$ruangan['id'] ? 'selected' : '' ?>><?= htmlspecialchars($ruangan['nama_ruangan']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="jenis_barang">Jenis Barang</label>
+                    <label for="jenis_barang">Jenis Barang <span class="form-label-optional">(opsional)</span></label>
                     <div class="input-icon-wrapper">
                         <span class="material-symbols-outlined field-icon">inventory_2</span>
-                        <select id="jenis_barang" name="barang_id" required disabled>
-                            <option value="" disabled selected>Pilih Jenis Barang</option>
+                        <select id="jenis_barang" name="barang_id">
+                            <option value="" selected>— Tanpa aset / non-perangkat —</option>
                             <?php foreach (($barangList ?? []) as $barang): ?>
                                 <option value="<?= (int)$barang['id'] ?>"><?= htmlspecialchars($barang['nama_barang']) ?></option>
                             <?php endforeach; ?>
@@ -110,7 +125,7 @@
                         </select>
                         <input type="hidden" id="aset_id" name="aset_id" value="">
                     </div>
-                    <small class="form-hint">Wajib pilih unit aset yang rusak; serial diambil dari aset ruangan.</small>
+                    <small class="form-hint">Pilih aset bila tiket terkait perangkat; kosongkan untuk tiket non-perangkat.</small>
                 </div>
 
                 <div class="form-group">
@@ -133,38 +148,69 @@
                 <textarea id="uraian_kegiatan" name="uraian_kegiatan" rows="3" placeholder="Contoh: Melakukan konfigurasi jaringan IP static"></textarea>
             </div>
 
-            <h3 class="form-section-title">Status &amp; Prioritas</h3>
-            <div class="form-row">
+            <div id="laporanStatusSection">
+                <h3 class="form-section-title">Status &amp; Prioritas</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="status">Status Penanganan</label>
+                        <div class="input-icon-wrapper">
+                            <span class="material-symbols-outlined field-icon">build</span>
+                            <select id="status" name="status" required>
+                                <option value="" disabled selected>Pilih Status</option>
+                                <option value="Proses">Dikerjakan</option>
+                                <option value="Pending">Baru</option>
+                                <option value="Selesai">Selesai</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prioritas">Prioritas</label>
+                        <div class="input-icon-wrapper">
+                            <span class="material-symbols-outlined field-icon">priority_high</span>
+                            <select id="prioritas" name="prioritas" required>
+                                <option value="" disabled selected>Pilih Prioritas</option>
+                                <option value="Rendah">Rendah</option>
+                                <option value="Sedang">Sedang</option>
+                                <option value="Tinggi">Tinggi</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row" id="laporanAssignRow" hidden>
                 <div class="form-group">
-                    <label for="status">Status Penanganan</label>
+                    <label for="laporanTeknisiSelect">Ditugaskan ke Teknisi</label>
                     <div class="input-icon-wrapper">
-                        <span class="material-symbols-outlined field-icon">build</span>
-                        <select id="status" name="status" required>
-                            <option value="" disabled selected>Pilih Status</option>
-                            <option value="Proses">Proses</option>
-                            <option value="Pending">Pending</option>
-                            <option value="Selesai">Selesai</option>
+                        <span class="material-symbols-outlined field-icon">engineering</span>
+                        <select id="laporanTeknisiSelect" data-keep-enabled="1">
+                            <option value="">— Belum ditugaskan —</option>
+                            <?php foreach ($teknisiList as $tk): ?>
+                                <option value="<?= (int) $tk['id'] ?>"><?= htmlspecialchars(($tk['nama'] ?? '') !== '' ? $tk['nama'] : ($tk['username'] ?? '')) ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </div>
                 </div>
-
-                <div class="form-group">
-                    <label for="prioritas">Prioritas</label>
-                    <div class="input-icon-wrapper">
-                        <span class="material-symbols-outlined field-icon">priority_high</span>
-                        <select id="prioritas" name="prioritas" required>
-                            <option value="" disabled selected>Pilih Prioritas</option>
-                            <option value="Rendah">Rendah</option>
-                            <option value="Sedang">Sedang</option>
-                            <option value="Tinggi">Tinggi</option>
-                        </select>
-                    </div>
+                <div class="form-group laporan-assign-action">
+                    <button type="button" class="btn-simpan" id="btnSimpanTeknisi">
+                        <span class="material-symbols-outlined">engineering</span> Simpan Penugasan
+                    </button>
                 </div>
             </div>
 
             <section class="laporan-history" id="laporanHistory" hidden aria-labelledby="laporanHistoryTitle">
                 <h3 id="laporanHistoryTitle">Riwayat Perubahan</h3>
                 <ol class="laporan-history__list" id="laporanHistoryList" aria-live="polite"></ol>
+            </section>
+
+            <section class="laporan-history laporan-comments" id="laporanComments" hidden aria-labelledby="laporanCommentsTitle">
+                <h3 id="laporanCommentsTitle">Komentar &amp; Percakapan</h3>
+                <ol class="laporan-history__list" id="laporanKomentarList" aria-live="polite"></ol>
+                <div class="laporan-comment-form">
+                    <textarea id="laporanKomentarInput" data-keep-enabled="1" rows="2" maxlength="1000" placeholder="Tulis komentar..."></textarea>
+                    <button type="button" class="btn-simpan" id="btnKirimKomentar">Kirim</button>
+                </div>
             </section>
 
             <div class="form-actions" id="formLaporanActions">

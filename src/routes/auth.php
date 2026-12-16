@@ -6,8 +6,10 @@
 
 return function (Router $router, mysqli $conn, string $basePath, AuthService $authService): void {
     $router->any('/login', function () use ($basePath, $authService) {
+        $landingPath = ($_SESSION['role'] ?? '') === 'pelapor' ? '/laporan' : '/dashboard';
+
         if (!empty($_SESSION['is_logged_in'])) {
-            redirect($basePath . '/dashboard');
+            redirect($basePath . $landingPath);
         }
 
         $errorMessage = null;
@@ -30,7 +32,7 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
                 $oldUsername  = $username;
             } elseif ($authService->login($username, $password, !empty($_POST['remember']))) {
                 unset($_SESSION['login_fail'], $_SESSION['login_lock_until']);
-                redirect($basePath . '/dashboard');
+                redirect($basePath . (($_SESSION['role'] ?? '') === 'pelapor' ? '/laporan' : '/dashboard'));
             } else {
                 $_SESSION['login_fail'] = ($_SESSION['login_fail'] ?? 0) + 1;
                 if ($_SESSION['login_fail'] >= 5) {

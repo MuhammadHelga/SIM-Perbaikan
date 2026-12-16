@@ -25,25 +25,19 @@ foreach ($asetList as $a) {
 }
 $totalAsetNonaktif = count($asetList) - $totalAset;
 ?>
-<!DOCTYPE html>
-<html lang="id" data-theme="<?= ($_COOKIE['theme'] ?? 'light') === 'dark' ? 'dark' : 'light' ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SIM-Perbaikan - Unit & Barang</title>
-    <link rel="icon" href="<?= BASE_URL ?>/favicon.svg" type="image/svg+xml">
-    <meta name="theme-color" content="#00288e">
-    <!-- Font Poppins & Material Symbols -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" rel="stylesheet">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/unit.css?v=<?= filemtime(BASE_PATH . '/public/assets/css/unit.css') ?>">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/navbar.css?v=<?= filemtime(dirname(__DIR__, 4) . '/public/assets/css/navbar.css') ?>">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/modal.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/tambah-laporan-modal.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/theme.css?v=<?= filemtime(BASE_PATH . '/public/assets/css/theme.css') ?>">
-</head>
-<body>
-    <?php $activeMenu = 'unit_barang'; include BASE_PATH . '/components/shared/Navbar.php'; ?>
+<?php
+$pageTitle = 'SIM-Perbaikan - Unit & Barang';
+$activeMenu = 'unit_barang';
+$layoutStyles = [
+    'css/unit.css',
+    'css/navbar.css',
+    'css/modal.css',
+    'css/tambah-laporan-modal.css',
+    'css/theme.css',
+];
+$layoutScripts = ['js/unit.js'];
+require BASE_PATH . '/components/layout/header.php';
+?>
     <main class="container">
         <!-- Page Title -->
         <div class="page-title">
@@ -496,21 +490,6 @@ $totalAsetNonaktif = count($asetList) - $totalAset;
     </div>
 
     <!-- Modal konfirmasi (sama seperti halaman laporan) -->
-    <div class="modal-overlay" id="modal-konfirmasi">
-        <div class="confirm-card">
-            <div class="confirm-card__icon">
-                <span class="material-symbols-outlined" id="confirmIcon"><!-- diisi JS --></span>
-            </div>
-            <h3 class="confirm-card__title" id="confirmTitle"><!-- diisi JS --></h3>
-            <p class="confirm-card__text" id="confirmText"><!-- diisi JS --></p>
-            <div class="confirm-card__actions">
-                <button type="button" class="confirm-btn confirm-btn--cancel" onclick="closeModal('modal-konfirmasi')">Batal</button>
-                <button type="button" class="confirm-btn confirm-btn--danger" id="confirmActionBtn"><!-- diisi JS --></button>
-            </div>
-        </div>
-    </div>
+    <?php include BASE_PATH . '/components/modals/KonfirmasiModal.php'; ?>
 
-    <script>window.BASE_URL = <?= json_encode(BASE_URL) ?>; window.CSRF_TOKEN = <?= json_encode(csrfToken()) ?>;</script>
-    <script src="<?= BASE_URL ?>/assets/js/unit.js?v=<?= filemtime(BASE_PATH . '/public/assets/js/unit.js') ?>"></script>
-</body>
-</html>
+    <?php require BASE_PATH . '/components/layout/footer.php'; ?>

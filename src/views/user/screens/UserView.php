@@ -1,40 +1,27 @@
 <?php
 $userList = $userList ?? [];
+$ruanganList = $ruanganList ?? [];
 $total    = count($userList);
 $totalAdmin  = count(array_filter($userList, static fn(array $u): bool => ($u['role'] ?? '') === 'admin'));
 $totalTeknisi = count(array_filter($userList, static fn(array $u): bool => ($u['role'] ?? '') === 'teknisi'));
+$ruanganMap = [];
+foreach ($ruanganList as $r) {
+    $ruanganMap[(int) $r['id']] = (string) $r['nama_ruangan'];
+}
 ?>
-<!DOCTYPE html>
-<html lang="id" data-theme="<?= ($_COOKIE['theme'] ?? 'light') === 'dark' ? 'dark' : 'light' ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SIM-Perbaikan - Manajemen User</title>
-    <link rel="icon" href="<?= BASE_URL ?>/favicon.svg" type="image/svg+xml">
-    <meta name="theme-color" content="#00288e">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" rel="stylesheet">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/unit.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/navbar.css?v=<?= filemtime(BASE_PATH . '/public/assets/css/navbar.css') ?>">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/modal.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/tambah-laporan-modal.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/theme.css?v=<?= filemtime(BASE_PATH . '/public/assets/css/theme.css') ?>">
-    <style>
-        .font-bold { font-weight: 700; }
-        .role-tag {
-            display: inline-block;
-            padding: 2px 10px;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            font-weight: 600;
-        }
-        .role-tag--admin { background: #fef3c7; color: #92400e; }
-        .role-tag--teknisi { background: #dbeafe; color: #1e40af; }
-        .role-tag--kabag { background: #dcfce7; color: #15803d; }
-    </style>
-</head>
-<body>
-    <?php $activeMenu = 'user'; include BASE_PATH . '/components/shared/Navbar.php'; ?>
+<?php
+$pageTitle = 'SIM-Perbaikan - Manajemen User';
+$activeMenu = 'user';
+$layoutStyles = [
+    'css/unit.css',
+    'css/navbar.css',
+    'css/modal.css',
+    'css/tambah-laporan-modal.css',
+    'css/theme.css',
+];
+$layoutScripts = ['js/user.js'];
+require BASE_PATH . '/components/layout/header.php';
+?>
     <main class="container">
         <div class="page-title">
             <h1>Manajemen User</h1>
@@ -89,6 +76,7 @@ $totalTeknisi = count(array_filter($userList, static fn(array $u): bool => ($u['
                             <th width="6%">No</th>
                             <th>Nama</th>
                             <th>Jabatan</th>
+                            <th>Unit/Ruangan</th>
                             <th>Username</th>
                             <th>Role</th>
                             <th>Aksi</th>
@@ -96,17 +84,21 @@ $totalTeknisi = count(array_filter($userList, static fn(array $u): bool => ($u['
                     </thead>
                     <tbody>
                         <?php if (!$userList): ?>
-                            <tr><td colspan="6" class="text-center">Belum ada user.</td></tr>
+                            <tr><td colspan="7" class="text-center">Belum ada user.</td></tr>
                         <?php endif; ?>
                         <?php foreach ($userList as $i => $u): ?>
                             <tr>
                                 <td><?= $i + 1 ?></td>
                                 <td><span class="font-bold"><?= htmlspecialchars($u['nama'] ?? '') ?></span></td>
                                 <td><?= htmlspecialchars($u['jabatan'] ?? '') !== '' ? htmlspecialchars($u['jabatan']) : '-' ?></td>
+                                <td>
+                                    <?php $unitId = (int) ($u['id_ruangan'] ?? 0); ?>
+                                    <?= $unitId > 0 && isset($ruanganMap[$unitId]) ? htmlspecialchars($ruanganMap[$unitId]) : '-' ?>
+                                </td>
                                 <td><?= htmlspecialchars($u['username']) ?></td>
                                 <td>
-                                    <span class="role-tag role-tag--<?= in_array($u['role'], ['admin', 'teknisi', 'kabag'], true) ? $u['role'] : 'teknisi' ?>">
-                                        <?= htmlspecialchars(['admin' => 'IT', 'teknisi' => 'Teknisi', 'kabag' => 'Kabag. Fasilitas dan Keselamatan'][$u['role']] ?? $u['role']) ?>
+                                    <span class="role-tag role-tag--<?= in_array($u['role'], ['admin', 'teknisi', 'kabag', 'pelapor'], true) ? $u['role'] : 'teknisi' ?>">
+                                        <?= htmlspecialchars(['admin' => 'IT', 'teknisi' => 'Teknisi', 'kabag' => 'Kabag. Fasilitas dan Keselamatan', 'pelapor' => 'Pelapor'][$u['role']] ?? $u['role']) ?>
                                     </span>
                                 </td>
                                 <td class="action-buttons">
@@ -116,6 +108,7 @@ $totalTeknisi = count(array_filter($userList, static fn(array $u): bool => ($u['
                                         data-jabatan="<?= htmlspecialchars($u['jabatan'] ?? '', ENT_QUOTES) ?>"
                                         data-username="<?= htmlspecialchars($u['username'], ENT_QUOTES) ?>"
                                         data-role="<?= htmlspecialchars($u['role'], ENT_QUOTES) ?>"
+                                        data-id-ruangan="<?= (int) ($u['id_ruangan'] ?? 0) ?>"
                                         onclick="openUserEdit(this)">
                                         <span class="material-symbols-outlined">edit</span>
                                     </button>
@@ -185,8 +178,22 @@ $totalTeknisi = count(array_filter($userList, static fn(array $u): bool => ($u['
                                 <option value="teknisi">Teknisi</option>
                                 <option value="admin">IT</option>
                                 <option value="kabag">Kabag. Fasilitas dan Keselamatan</option>
+                                <option value="pelapor">Pelapor (Staf Unit)</option>
                             </select>
                         </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="user-ruangan">Unit / Ruangan <span class="form-label-optional">(wajib untuk role Pelapor)</span></label>
+                    <div class="input-icon-wrapper">
+                        <span class="material-symbols-outlined field-icon">meeting_room</span>
+                        <select id="user-ruangan" name="id_ruangan">
+                            <option value="">— Tidak ada / semua unit —</option>
+                            <?php foreach ($ruanganList as $r): ?>
+                                <option value="<?= (int) $r['id'] ?>"><?= htmlspecialchars($r['nama_ruangan']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
                 </div>
 
@@ -210,21 +217,6 @@ $totalTeknisi = count(array_filter($userList, static fn(array $u): bool => ($u['
     </div>
 
     <!-- Modal konfirmasi -->
-    <div class="modal-overlay" id="modal-konfirmasi">
-        <div class="confirm-card">
-            <div class="confirm-card__icon">
-                <span class="material-symbols-outlined" id="confirmIcon"><!-- diisi JS --></span>
-            </div>
-            <h3 class="confirm-card__title" id="confirmTitle"><!-- diisi JS --></h3>
-            <p class="confirm-card__text" id="confirmText"><!-- diisi JS --></p>
-            <div class="confirm-card__actions">
-                <button type="button" class="confirm-btn confirm-btn--cancel" onclick="closeModal('modal-konfirmasi')">Batal</button>
-                <button type="button" class="confirm-btn confirm-btn--danger" id="confirmActionBtn"><!-- diisi JS --></button>
-            </div>
-        </div>
-    </div>
+    <?php include BASE_PATH . '/components/modals/KonfirmasiModal.php'; ?>
 
-    <script>window.BASE_URL = <?= json_encode(BASE_URL) ?>; window.CSRF_TOKEN = <?= json_encode(csrfToken()) ?>;</script>
-    <script src="<?= BASE_URL ?>/assets/js/user.js?v=<?= filemtime(BASE_PATH . '/public/assets/js/user.js') ?>"></script>
-</body>
-</html>
+    <?php require BASE_PATH . '/components/layout/footer.php'; ?>

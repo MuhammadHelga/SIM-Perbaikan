@@ -11,8 +11,16 @@ $totalRows    = $totalRows ?? count($laporanList);
 $asetList     = $asetList ?? [];
 $userList     = $userList ?? [];
 $accFilter    = $accFilter ?? '';
+$kategoriFilter = $kategoriFilter ?? '';
+$teknisiFilter  = (int) ($teknisiFilter ?? 0);
 $roleUser     = $_SESSION['role'] ?? '';
 $isKabag      = $roleUser === 'kabag';
+$isPelapor    = $roleUser === 'pelapor';
+$pelaporUnitId = (int) ($_SESSION['id_ruangan'] ?? 0);
+$teknisiList  = array_values(array_filter(
+    $userList,
+    static fn(array $u): bool => in_array($u['role'] ?? '', ['admin', 'teknisi'], true)
+));
 
 $namaBulan = [
     1=>'Januari',
@@ -43,12 +51,14 @@ $fmtTanggal = function ($tgl) {
 };
 
 // Chip "Filter Aktif" (masing-masing bisa dihapus lewat link)
-$chipUrl = function (array $overrides) use ($periode, $statusFilter, $search, $perPage, $accFilter) {
+$chipUrl = function (array $overrides) use ($periode, $statusFilter, $search, $perPage, $accFilter, $kategoriFilter, $teknisiFilter) {
     $params = [
         'periode'  => $periode,
         'status'   => $statusFilter,
         'search'   => $search,
         'acc'      => $accFilter,
+        'kategori' => $kategoriFilter,
+        'teknisi'  => $teknisiFilter > 0 ? (string) $teknisiFilter : '',
         'per_page' => $perPage,
     ];
     foreach ($overrides as $k => $v) {
@@ -61,12 +71,14 @@ $chipUrl = function (array $overrides) use ($periode, $statusFilter, $search, $p
 };
 
 // URL navigasi halaman (mempertahankan filter aktif).
-$pageUrl = function (int $target) use ($periode, $statusFilter, $search, $perPage, $accFilter) {
+$pageUrl = function (int $target) use ($periode, $statusFilter, $search, $perPage, $accFilter, $kategoriFilter, $teknisiFilter) {
     $params = [
         'periode'  => $periode,
         'status'   => $statusFilter,
         'search'   => $search,
         'acc'      => $accFilter,
+        'kategori' => $kategoriFilter,
+        'teknisi'  => $teknisiFilter > 0 ? (string) $teknisiFilter : '',
         'per_page' => $perPage,
         'page'     => $target,
     ];
@@ -78,10 +90,12 @@ $pageUrl = function (int $target) use ($periode, $statusFilter, $search, $perPag
 
 // URL halaman cetak rekap (semua baris sesuai filter).
 $cetakQuery = http_build_query(array_filter([
-    'periode' => $periode,
-    'status'  => $statusFilter,
-    'search'  => $search,
-    'acc'     => $accFilter,
+    'periode'  => $periode,
+    'status'   => $statusFilter,
+    'search'   => $search,
+    'acc'      => $accFilter,
+    'kategori' => $kategoriFilter,
+    'teknisi'  => $teknisiFilter > 0 ? (string) $teknisiFilter : '',
 ], fn($v) => $v !== '' && $v !== null));
 $cetakUrl = BASE_URL . '/laporan/cetak' . ($cetakQuery !== '' ? '?' . $cetakQuery : '');
 
@@ -128,26 +142,44 @@ if ($accFilter !== '') {
         'url'   => $chipUrl(['acc' => '']),
     ];
 }
+if ($kategoriFilter !== '') {
+    $activeChips[] = [
+        'label' => 'Kategori: ' . $kategoriFilter,
+        'url'   => $chipUrl(['kategori' => '']),
+    ];
+}
+if ($teknisiFilter > 0) {
+    $teknisiLabel = 'Teknisi';
+    foreach ($teknisiList as $tk) {
+        if ((int) $tk['id'] === $teknisiFilter) {
+            $teknisiLabel = 'Teknisi: ' . (string) ($tk['nama'] !== '' ? $tk['nama'] : $tk['username']);
+            break;
+        }
+    }
+    $activeChips[] = [
+        'label' => $teknisiLabel,
+        'url'   => $chipUrl(['teknisi' => '']),
+    ];
+}
 ?>
-
-<!DOCTYPE html>
-<html lang="id" data-theme="<?= ($_COOKIE['theme'] ?? 'light') === 'dark' ? 'dark' : 'light' ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SIM-Perbaikan - Laporan Kegiatan</title>
-    <link rel="icon" href="<?= BASE_URL ?>/favicon.svg" type="image/svg+xml">
-    <meta name="theme-color" content="#00288e">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" rel="stylesheet">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/navbar.css?v=<?= filemtime(dirname(__DIR__, 4) . '/public/assets/css/navbar.css') ?>">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/laporan.css?v=<?= filemtime(BASE_PATH . '/public/assets/css/laporan.css') ?>">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/modal.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/tambah-laporan-modal.css?v=<?= filemtime(BASE_PATH . '/public/assets/css/tambah-laporan-modal.css') ?>">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/theme.css?v=<?= filemtime(BASE_PATH . '/public/assets/css/theme.css') ?>">
-</head>
-<body>
-    <?php $activeMenu = 'laporan'; include BASE_PATH . '/components/shared/Navbar.php'; ?>
+<?php
+$pageTitle = $isPelapor ? 'SIM-Perbaikan - Tiket Saya' : 'SIM-Perbaikan - Laporan Kegiatan';
+$activeMenu = 'laporan';
+$layoutStyles = [
+    'css/navbar.css',
+    'css/laporan.css',
+    'css/modal.css',
+    'css/tambah-laporan-modal.css',
+    'css/theme.css',
+];
+$layoutScripts = [
+    'js/qrcode.js',
+    'js/custom-select.js',
+    'js/laporan.js',
+    'js/surat.js',
+];
+require BASE_PATH . '/components/layout/header.php';
+?>
 
     <div class="print-only print-head">
         <h1>SIM-Perbaikan &mdash; RS Al-Huda</h1>
@@ -158,7 +190,7 @@ if ($accFilter !== '') {
     
     <main class="page-wrap">
         <div class="page-head">
-            <h1 class="page-title">Daftar Laporan<br>Kegiatan &amp; Kerusakan</h1>
+            <h1 class="page-title"><?= $isPelapor ? 'Daftar Tiket<br>Layanan IT' : 'Daftar Laporan<br>Kegiatan &amp; Kerusakan' ?></h1>
 
             <div class="stat-row">
                 <div class="stat-box stat-box--purple">
@@ -218,13 +250,40 @@ if ($accFilter !== '') {
                     <div class="filter-input filter-input--select">
                         <select name="status" id="filterStatus">
                             <option value="" <?= $statusFilter === '' ? 'selected' : '' ?>>Semua</option>
-                            <option value="Pending" <?= $statusFilter === 'Pending' ? 'selected' : '' ?>>Pending</option>
-                            <option value="Proses" <?= $statusFilter === 'Proses' ? 'selected' : '' ?>>Proses</option>
+                            <option value="Pending" <?= $statusFilter === 'Pending' ? 'selected' : '' ?>>Baru</option>
+                            <option value="Proses" <?= $statusFilter === 'Proses' ? 'selected' : '' ?>>Dikerjakan</option>
                             <option value="Selesai" <?= $statusFilter === 'Selesai' ? 'selected' : '' ?>>Selesai</option>
                         </select>
                     </div>
                 </div>
 
+                <div class="filter-field">
+                    <label for="filterKategori">Kategori</label>
+                    <div class="filter-input filter-input--select">
+                        <select name="kategori" id="filterKategori">
+                            <option value="" <?= $kategoriFilter === '' ? 'selected' : '' ?>>Semua</option>
+                            <?php foreach (tiketKategoriOptions() as $kat): ?>
+                                <option value="<?= htmlspecialchars($kat, ENT_QUOTES, 'UTF-8') ?>" <?= $kategoriFilter === $kat ? 'selected' : '' ?>><?= htmlspecialchars($kat, ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <?php if (!$isPelapor): ?>
+                <div class="filter-field">
+                    <label for="filterTeknisi">Teknisi</label>
+                    <div class="filter-input filter-input--select">
+                        <select name="teknisi" id="filterTeknisi">
+                            <option value="0" <?= $teknisiFilter === 0 ? 'selected' : '' ?>>Semua</option>
+                            <?php foreach ($teknisiList as $tk): ?>
+                                <option value="<?= (int) $tk['id'] ?>" <?= $teknisiFilter === (int) $tk['id'] ? 'selected' : '' ?>><?= htmlspecialchars($tk['nama'] !== '' ? $tk['nama'] : $tk['username'], ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <?php if (!$isPelapor): ?>
                 <div class="filter-field">
                     <label for="filterAcc">ACC Surat</label>
                     <div class="filter-input filter-input--select">
@@ -235,12 +294,13 @@ if ($accFilter !== '') {
                         </select>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <div class="filter-field filter-field--grow">
                     <label for="search">Cari</label>
                     <div class="filter-input">
                         <span class="material-symbols-outlined">search</span>
-                        <input type="text" name="search" id="search" placeholder="Cari nama barang, unit..."
+                        <input type="text" name="search" id="search" placeholder="Cari tiket, barang, kategori..."
                             value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
                     </div>
                 </div>
@@ -257,7 +317,7 @@ if ($accFilter !== '') {
                     <?php if (!$isKabag): ?>
                     <button type="button" class="btn btn-add" onclick="openTambahModal()">
                         <span class="material-symbols-outlined">add</span>
-                        Tambah Laporan
+                        <?= $isPelapor ? 'Buat Tiket' : 'Tambah Laporan' ?>
                     </button>
                     <?php endif; ?>
                 </div>
@@ -331,14 +391,18 @@ if ($accFilter !== '') {
                     </colgroup>
                     <tbody>
                     <?php if (!$laporanList): ?>
-                        <tr><td colspan="11" class="empty-row">Belum ada laporan.</td></tr>
+                        <tr><td colspan="11" class="empty-row"><?= $isPelapor ? 'Belum ada tiket.' : 'Belum ada laporan.' ?></td></tr>
                     <?php endif; ?>
                     <?php foreach ($laporanList as $row): ?>
                         <tr>
-                            <td class="nowrap col-tgl"><?= htmlspecialchars($fmtTanggal($row['tanggal'])) ?></td>
+                            <td class="nowrap col-tgl">
+                                <?= htmlspecialchars($fmtTanggal($row['tanggal'])) ?>
+                                <div class="ticket-no"><?= htmlspecialchars($row['nomor_tiket'] ?? ('#' . $row['id'])) ?></div>
+                            </td>
                             <td class="col-urusan"><?= htmlspecialchars(trim($row['urusan'] . (!empty($row['jenis_poli']) ? ' - ' . $row['jenis_poli'] : ''))) ?></td>
                             <td class="col-barang">
-                                <?= htmlspecialchars($row['barang']) ?>
+                                <?= htmlspecialchars($row['barang'] ?? 'Non-perangkat') ?>
+                                <div class="ticket-meta"><?= htmlspecialchars($row['kategori'] ?? 'Hardware') ?></div>
                                 <?php if (!empty($row['sering_rusak'])): ?>
                                     <span class="badge badge--red badge--sering"
                                           title="Aset ini muncul minimal <?= (int) (defined('SERING_RUSAK_MIN') ? SERING_RUSAK_MIN : 3) ?> kali dalam <?= (int) (defined('SERING_RUSAK_HARI') ? SERING_RUSAK_HARI : 90) ?> hari terakhir">
@@ -359,7 +423,10 @@ if ($accFilter !== '') {
                                         default   => 'badge--red',
                                     };
                                 ?>
-                                <span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($statusPenanganan) ?></span>
+                                <span class="badge <?= $badgeClass ?>" title="Status: <?= htmlspecialchars($statusPenanganan) ?>"><?= htmlspecialchars(tiketStatusLabel($statusPenanganan)) ?></span>
+                                <?php if (!empty($row['nama_teknisi'])): ?>
+                                    <div class="ticket-assignee">Teknisi: <?= htmlspecialchars($row['nama_teknisi']) ?></div>
+                                <?php endif; ?>
                             </td>
                             <td class="col-acc">
                                 <?php $accStatus = $row['acc_status'] ?? null; ?>
@@ -376,7 +443,9 @@ if ($accFilter !== '') {
                                     $statusPenangananKirim = $row['status_penanganan'] ?? 'Pending';
                                     $isSelesai = $statusPenangananKirim === 'Selesai';
                                 ?>
-                                <?php if ($isKabag): ?>
+                                <?php if ($isPelapor): ?>
+                                    <span class="acc-none">—</span>
+                                <?php elseif ($isKabag): ?>
                                     <?php if ($row['kirim_status'] === 'belum'): ?>
                                         <span class="pill-text pill-text--muted">Belum dikirim</span>
                                     <?php else: ?>
@@ -435,7 +504,7 @@ if ($accFilter !== '') {
                                             <span class="material-symbols-outlined">task_alt</span> ACC
                                         </button>
                                         <?php endif; ?>
-                                    <?php else: ?>
+                                    <?php elseif (!$isPelapor): ?>
                                     <button type="button" class="icon-btn icon-btn--edit" title="Edit" onclick="openEditModal(<?= (int)$row['id'] ?>)">
                                         <span class="material-symbols-outlined">edit</span>
                                     </button>
@@ -502,29 +571,14 @@ if ($accFilter !== '') {
         </div>
     </main>
 
-    <div class="modal-overlay" id="modal-konfirmasi">
-        <div class="confirm-card">
-            <div class="confirm-card__icon">
-                <span class="material-symbols-outlined" id="confirmIcon"><!-- diisi JS --></span>
-            </div>
-            <h3 class="confirm-card__title" id="confirmTitle"><!-- diisi JS --></h3>
-            <p class="confirm-card__text" id="confirmText"><!-- diisi JS --></p>
-            <div class="confirm-card__actions">
-                <button type="button" class="confirm-btn confirm-btn--cancel" onclick="closeModal('modal-konfirmasi')">Batal</button>
-                <button type="button" class="confirm-btn confirm-btn--primary" id="confirmActionBtn"><!-- diisi JS --></button>
-            </div>
-        </div>
-    </div>
-</body>
-<?php include __DIR__ . '/../../../../components/modals/TambahLaporanModal.php'; ?>
+    <?php include BASE_PATH . '/components/modals/KonfirmasiModal.php'; ?>
+    <?php include __DIR__ . '/../../../../components/modals/TambahLaporanModal.php'; ?>
 <?php include __DIR__ . '/../../../../components/modals/SuratKerusakanModal.php'; ?>
 <!-- Data JSON Aset dan Laporan untuk Frontend -->
 <script id="asetDataJson" type="application/json"><?= json_encode($asetList, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS) ?></script>
 <script id="laporanDataJson" type="application/json"><?= json_encode($laporanList, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS) ?></script>
 <script id="userDataJson" type="application/json"><?= json_encode($userList, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS) ?></script>
 <script>
-    window.BASE_URL = <?= json_encode(BASE_URL) ?>; 
-    window.CSRF_TOKEN = <?= json_encode(csrfToken()) ?>; 
     window.CURRENT_USER_NAME = <?= json_encode($_SESSION['nama'] ?? $_SESSION['username'] ?? '') ?>;
     window.SURAT_SIGNER2 = <?= json_encode([
         'label'   => SURAT_SIGNER2_LABEL,
@@ -537,8 +591,4 @@ if ($accFilter !== '') {
         'kota' => defined('SURAT_INSTANSI_KOTA') ? SURAT_INSTANSI_KOTA : 'Kabupaten/Kota BANYUWANGI'
     ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
-<script src="<?= BASE_URL ?>/assets/js/qrcode.js?v=<?= filemtime(BASE_PATH . '/public/assets/js/qrcode.js') ?>"></script>
-<script src="<?= BASE_URL ?>/assets/js/custom-select.js?v=<?= filemtime(BASE_PATH . '/public/assets/js/custom-select.js') ?>"></script>
-<script src="<?= BASE_URL ?>/assets/js/laporan.js?v=<?= filemtime(BASE_PATH . '/public/assets/js/laporan.js') ?>"></script>
-<script src="<?= BASE_URL ?>/assets/js/surat.js?v=<?= filemtime(BASE_PATH . '/public/assets/js/surat.js') ?>"></script>
-</html>
+<?php require BASE_PATH . '/components/layout/footer.php'; ?>

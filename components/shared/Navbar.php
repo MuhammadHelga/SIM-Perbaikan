@@ -14,16 +14,20 @@ $menus = [
     'user'        => ['label' => 'Manajemen User',   'icon' => 'group',        'url' => BASE_URL . '/user'],
 ];
 
-// Teknisi: Dashboard, Laporan, Unit & Barang, Rekap Ruang saja.
-if ($role === 'teknisi') {
+if ($role === 'admin') {
+    // Admin (IT): semua menu.
+} elseif ($role === 'teknisi') {
+    // Teknisi: Dashboard, Laporan, Unit & Barang, Rekap Ruang.
     unset($menus['jaringan'], $menus['subnet'], $menus['user']);
-} elseif ($role !== 'admin') {
-    unset($menus['unit_barang'], $menus['jaringan'], $menus['subnet'], $menus['user']);
-}
-
-// Kabag: khusus Dashboard + Laporan (read-only + ACC surat).
-if ($role === 'kabag') {
+} elseif ($role === 'kabag') {
+    // Kabag: Dashboard + Laporan (read-only + ACC surat).
     unset($menus['ruang'], $menus['jaringan'], $menus['unit_barang'], $menus['subnet'], $menus['user']);
+} else {
+    // Pelapor / role tak dikenal: hanya tiket milik unitnya.
+    unset($menus['dashboard'], $menus['ruang'], $menus['jaringan'], $menus['unit_barang'], $menus['subnet'], $menus['user']);
+    if (isset($menus['laporan'])) {
+        $menus['laporan']['label'] = 'Tiket Saya';
+    }
 }
 
 $flash = $_SESSION['flash'] ?? null;
@@ -63,7 +67,7 @@ try {
             <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
             <span class="app-navbar__user-text">
                 <?= htmlspecialchars($_SESSION['nama'] ?? $_SESSION['username'] ?? '') ?>
-                <?php if ($role !== ''): ?><small>(<?= htmlspecialchars(['admin' => 'IT', 'teknisi' => 'Teknisi', 'kabag' => 'Kabag. Fasilitas dan Keselamatan'][$role] ?? $role) ?>)</small><?php endif; ?>
+                <?php if ($role !== ''): ?><small>(<?= htmlspecialchars(['admin' => 'IT', 'teknisi' => 'Teknisi', 'kabag' => 'Kabag. Fasilitas dan Keselamatan', 'pelapor' => 'Pelapor'][$role] ?? $role) ?>)</small><?php endif; ?>
             </span>
         </div>
 
@@ -133,5 +137,3 @@ try {
         <button type="button" class="flash__close" aria-label="Tutup">&times;</button>
     </div>
 <?php endif; ?>
-
-<script src="<?= BASE_URL ?>/assets/js/app.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/assets/js/app.js') ?>" defer></script>

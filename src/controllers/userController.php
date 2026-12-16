@@ -21,16 +21,16 @@ class userController
         return $this->user->getById($id);
     }
 
-    public function store($nama, $jabatan, $username, $password, $role)
+    public function store($nama, $jabatan, $username, $password, $role, $idRuangan = null)
     {
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
-        return $this->user->create($nama, $jabatan, $username, $passwordHash, $role);
+        return $this->user->create($nama, $jabatan, $username, $passwordHash, $role, $idRuangan);
     }
 
-    public function update($id, $nama, $jabatan, $username, $role)
+    public function update($id, $nama, $jabatan, $username, $role, $idRuangan = null)
     {
-        return $this->user->update($id, $nama, $jabatan, $username, $role);
+        return $this->user->update($id, $nama, $jabatan, $username, $role, $idRuangan);
     }
 
     public function updatePassword($id, $password)
@@ -53,5 +53,23 @@ class userController
     public function countAdmins()
     {
         return $this->user->countAdmins();
+    }
+
+    /**
+     * Apakah user ini admin terakhir yang akan kehilangan akses admin?
+     * $newRole null berarti user akan dihapus.
+     */
+    public function isLastAdmin(int $id, ?string $newRole = null): bool
+    {
+        $target = $this->show($id);
+        if (!$target || ($target['role'] ?? '') !== 'admin') {
+            return false;
+        }
+
+        if ($newRole === 'admin') {
+            return false;
+        }
+
+        return $this->countAdmins() <= 1;
     }
 }

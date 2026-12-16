@@ -43,23 +43,17 @@ $kecepatanNote  = $kecepatanCount > 0
     ? 'Rata-rata dari ' . $kecepatanCount . ' laporan selesai'
     : 'Belum ada data';
 ?>
-<!DOCTYPE html>
-<html lang="id" data-theme="<?= ($_COOKIE['theme'] ?? 'light') === 'dark' ? 'dark' : 'light' ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SIM-Perbaikan - Rekap Ruang</title>
-    <link rel="icon" href="<?= BASE_URL ?>/favicon.svg" type="image/svg+xml">
-    <meta name="theme-color" content="#00288e">
-    <!-- Font & Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" rel="stylesheet">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/ruang.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/navbar.css?v=<?= filemtime(dirname(__DIR__, 4) . '/public/assets/css/navbar.css') ?>">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/theme.css?v=<?= filemtime(BASE_PATH . '/public/assets/css/theme.css') ?>">
-</head>
-<body>
-    <?php $activeMenu = 'ruang'; include BASE_PATH . '/components/shared/Navbar.php'; ?>
+<?php
+$pageTitle = 'SIM-Perbaikan - Rekap Ruang';
+$activeMenu = 'ruang';
+$layoutStyles = [
+    'css/ruang.css',
+    'css/navbar.css',
+    'css/theme.css',
+];
+$layoutScripts = ['js/ruang.js'];
+require BASE_PATH . '/components/layout/header.php';
+?>
 
     <div class="print-only print-head">
         <h1>SIM-Perbaikan &mdash; RS Al-Huda</h1>
@@ -227,7 +221,4 @@ $kecepatanNote  = $kecepatanCount > 0
             </div>
         </div>
     </main>
-    <script>window.BASE_URL = <?= json_encode(BASE_URL) ?>;</script>
-    <script src="<?= BASE_URL ?>/assets/js/ruang.js"></script>
-</body>
-</html>
+    <?php require BASE_PATH . '/components/layout/footer.php'; ?>

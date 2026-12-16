@@ -362,7 +362,7 @@ function openConfirmModal(options) {
 
     const iconWrap = document.querySelector('.confirm-card__icon');
     if (iconWrap) {
-        iconWrap.className = 'confirm-card__icon';
+        iconWrap.classList.remove('confirm-card__icon--green', 'confirm-card__icon--red');
         if (variant === 'green') iconWrap.classList.add('confirm-card__icon--green');
         if (variant === 'red')   iconWrap.classList.add('confirm-card__icon--red');
     }
@@ -397,6 +397,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
+            if (typeof closeAllCustomSelects === 'function') {
+                closeAllCustomSelects();
+            }
             document.querySelectorAll('.modal-overlay.open').forEach(function (m) {
                 m.classList.remove('open');
             });

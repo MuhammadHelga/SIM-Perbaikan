@@ -1,22 +1,20 @@
 <?php
 
-require_once __DIR__ . '/../models/LaporanKerusakan.php';
-
 /**
  * Logika daftar laporan: filter periode/status/cari, kartu statistik, dan paginasi.
  * Dipisah dari router supaya public/index.php tetap tipis.
  */
 class LaporanService
 {
-    private LaporanKerusakan $laporan;
+    private LaporanRepository $laporan;
 
     public function __construct(mysqli $conn)
     {
-        $this->laporan = new LaporanKerusakan($conn);
+        $this->laporan = new LaporanRepository($conn);
     }
 
     /**
-     * @param array{periode?:string, status?:string, search?:string, per_page?:int, page?:int} $filters
+     * @param array{periode?:string, status?:string, search?:string, acc?:string, per_page?:int, page?:int} $filters
      * @return array{rows:array, stats:array{total:int,pending:int,selesai:int}, page:int, perPage:int, totalPages:int, totalRows:int}
      */
     public function getListing(array $filters): array
@@ -29,9 +27,9 @@ class LaporanService
             $perPage = 25;
         }
 
-        // Kartu statistik hanya dibatasi periode (bukan status/cari),
+        // Kartu statistik hanya dibatasi periode + scope unit (bukan status/cari),
         // supaya angkanya tidak berubah saat tabel difilter.
-        $stats = $this->laporan->statsByPeriode($periode);
+        $stats = $this->laporan->statsByPeriode($periode, $filters['unit_scope'] ?? null);
 
         // Filter status/cari + paginasi dikerjakan di database.
         $totalRows  = $this->laporan->countFiltered($filters);
@@ -61,9 +59,9 @@ class LaporanService
     }
 
     /** @return array{total:int, pending:int, selesai:int} */
-    public function getStats(string $periode): array
+    public function getStats(string $periode, ?int $unitScope = null): array
     {
-        return $this->laporan->statsByPeriode($periode);
+        return $this->laporan->statsByPeriode($periode, $unitScope);
     }
 
     /** @return array<int, array<string,mixed>> */

@@ -39,6 +39,15 @@ function buildTteQrText(nama, jabatan) {
     ].join('\n');
 }
 
+function buildSuratVerifyUrl(id, token, signerKabag) {
+    const origin = String(window.location.origin || '').replace(/\/$/, '');
+    const base = String(window.BASE_URL || '').replace(/\/$/, '');
+    let url = `${origin}${base}/surat/verifikasi/${encodeURIComponent(String(id))}`
+        + `?token=${encodeURIComponent(String(token || ''))}`;
+    if (signerKabag) url += '&signer=kabag';
+    return url;
+}
+
 function refreshSuratQrs(callback) {
     const id = _suratCurrentId;
     const row = findLaporanById(id);
@@ -47,15 +56,22 @@ function refreshSuratQrs(callback) {
         return;
     }
 
+    const verifyToken = row.verify_token ? String(row.verify_token) : '';
     const namaPelapor = (document.getElementById('suratNamaPelapor') ? document.getElementById('suratNamaPelapor').value.trim() : '') || (row.nama_pelapor || '');
     const jabatanPelapor = (document.getElementById('suratJabatan') ? document.getElementById('suratJabatan').value.trim() : '') || (row.jabatan_pelapor || 'Petugas Unit IT');
-    const qrTextPelapor = buildTteQrText(namaPelapor, jabatanPelapor);
+    // QR utama mengarah ke halaman verifikasi bertoken; teks TTE lama hanya fallback
+    // untuk laporan lama yang belum punya token verifikasi.
+    const qrTextPelapor = verifyToken
+        ? buildSuratVerifyUrl(id, verifyToken, false)
+        : buildTteQrText(namaPelapor, jabatanPelapor);
 
     const isAcc = (row.acc_status || '') === 'diacc';
     const signer2 = window.SURAT_SIGNER2 || {};
     const kabagName = isAcc ? (row.nama_kabag || signer2.nama || '') : '';
     const kabagJabatan = isAcc ? (row.jabatan_kabag || signer2.jabatan || 'Kabag. Fasilitas dan Keselamatan') : '';
-    const qrTextKabag = isAcc && kabagName ? buildTteQrText(kabagName, kabagJabatan) : '';
+    const qrTextKabag = isAcc && kabagName
+        ? (verifyToken ? buildSuratVerifyUrl(id, verifyToken, true) : buildTteQrText(kabagName, kabagJabatan))
+        : '';
 
     const host = window.location.origin;
     const logoUrl = `${host}${window.BASE_URL || ''}/assets/images/logo_alhuda_kop.png`;
@@ -394,6 +410,7 @@ function cetakSurat() {
         jabatan_pelapor: jabatan,
         nomor_surat: nomor,
         tgl_surat: tglSurat,
+        keterangan: keterangan,
         mode: isReprint ? 'reprint' : 'kirim'
     });
     // Modal tetap bisa ditutup user atau setelah postAction redirect; biar tetap responsif, tutup duluan opsional

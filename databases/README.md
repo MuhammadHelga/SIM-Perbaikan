@@ -178,15 +178,19 @@ nomornya jadi `00044-dev.sql`. Detail: `vendor/byjg/migration/docs/migration-scr
 
 | Tabel | Isi |
 |---|---|
-| `users` | Akun login (`username`, `password_hash`, `role`) |
+| `users` | Akun login (`username`, `password_hash`, `role`; role `pelapor` punya `id_ruangan`) |
 | `ruangan` | Master unit/ruangan (mis. POLI, UGD, Radiologi) |
 | `barang` | Master jenis barang/perangkat (mis. Komputer, Printer) |
-| `laporan_kerusakan` | Data laporan kerusakan/perbaikan, termasuk jenis poli untuk laporan dari POLI |
+| `laporan_kerusakan` | Data laporan/tiket: `nomor_tiket`, `kategori`, jenis poli, barang/aset opsional, pelapor (`id_pelapor`), teknisi (`id_teknisi`), status, prioritas, pengiriman |
 | `laporan_riwayat` | Catatan aktivitas laporan, pengguna, detail perubahan, transisi status (`status_lama`/`status_baru`), dan waktu |
+| `tiket_komentar` | Komentar/percakapan teks pada tiket (tanpa lampiran) |
+| `surat_kerusakan` | Data surat pengantar kerusakan: `verify_uid`, nama/jabatan pelapor, `keterangan_tambahan`, nomor & tanggal surat, ACC kabag |
 | `migration_version` | Versi migrasi (dikelola tool, jangan diubah manual) |
 
 Kolom penting di `laporan_kerusakan`:
-`tanggal`, `id_ruangan`, `id_barang`, `serial_number`, `rincian_kerusakan`,
+`nomor_tiket` (unik, format `TKT-YYYY-NNNN`), `kategori` (`Hardware`/`Jaringan`/`Aplikasi / SIMRS`/`Akun & Akses`/`Lainnya`),
+`id_barang` (boleh NULL untuk tiket non-perangkat), `id_pelapor`, `id_teknisi`,
+`tanggal`, `id_ruangan`, `serial_number`, `rincian_kerusakan`,
 `jenis_poli` (diisi jika unitnya POLI), `uraian_kegiatan`,
 `status_penanganan` (`Pending`/`Proses`/`Selesai`),
 `prioritas` (`Rendah`/`Sedang`/`Tinggi`), `kirim_status` (`belum`/`dikirim`/`diterima`),

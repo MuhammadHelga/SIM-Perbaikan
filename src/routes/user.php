@@ -24,7 +24,7 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
             flash('error', 'User tidak ditemukan.');
         } elseif ($id === (int) ($_SESSION['user_id'] ?? 0)) {
             flash('error', 'Tidak bisa menghapus akun sendiri.');
-        } elseif ($target['role'] === 'admin' && $userController->countAdmins() <= 1) {
+        } elseif ($userController->isLastAdmin($id)) {
             flash('error', 'Tidak bisa menghapus: harus ada minimal satu IT.');
         } else {
             $userController->destroy($id);
@@ -52,9 +52,21 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
             $username = mb_substr(trim((string) ($_POST['username'] ?? '')), 0, 50);
             $password = (string) ($_POST['password'] ?? '');
             $role     = (string) ($_POST['role'] ?? '');
+            $idRuanganInput = (int) ($_POST['id_ruangan'] ?? 0);
+            $idRuangan = $idRuanganInput > 0 ? $idRuanganInput : null;
 
-            if ($nama === '' || $username === '' || !in_array($role, ['admin', 'teknisi', 'kabag'], true)) {
+            $ruanganValid = true;
+            if ($idRuangan !== null) {
+                require_once __DIR__ . '/../controllers/ruanganController.php';
+                $ruanganValid = (new ruanganController($conn))->show($idRuangan) !== null;
+            }
+
+            if ($nama === '' || $username === '' || !in_array($role, ['admin', 'teknisi', 'kabag', 'pelapor'], true)) {
                 flash('error', 'Nama, username, dan role wajib diisi dengan benar.');
+            } elseif ($idRuangan !== null && !$ruanganValid) {
+                flash('error', 'Unit/ruangan yang dipilih tidak valid.');
+            } elseif ($role === 'pelapor' && $idRuangan === null) {
+                flash('error', 'Role Pelapor wajib memiliki unit/ruangan.');
             } elseif ($userController->usernameExists($username, $id)) {
                 flash('error', 'Username "' . $username . '" sudah dipakai user lain.');
             } elseif ($id === 0 && $password === '') {
@@ -70,15 +82,27 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
                             redirect($basePath . '/user');
                         }
 
-                        $userController->update($id, $nama, $jabatan, $username, $role);
+                        if ($userController->isLastAdmin($id, $role)) {
+                            flash('error', 'Tidak bisa mengubah role: harus ada minimal satu IT.');
+                            redirect($basePath . '/user');
+                        }
+
+                        $userController->update($id, $nama, $jabatan, $username, $role, $idRuangan);
 
                         if ($password !== '') {
                             $userController->updatePassword($id, $password);
                         }
 
+                        if ($id === (int) ($_SESSION['user_id'] ?? 0)) {
+                            $_SESSION['nama'] = $nama;
+                            $_SESSION['username'] = $username;
+                            $_SESSION['role'] = $role;
+                            $_SESSION['id_ruangan'] = $idRuangan;
+                        }
+
                         flash('success', 'User "' . $username . '" berhasil diperbarui.');
                     } else {
-                        $userController->store($nama, $jabatan, $username, $password, $role);
+                        $userController->store($nama, $jabatan, $username, $password, $role, $idRuangan);
                         flash('success', 'User "' . $username . '" berhasil ditambahkan.');
                     }
                 } catch (mysqli_sql_exception $e) {
@@ -94,7 +118,9 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
         requireRole($basePath, ['admin']);
 
         require_once __DIR__ . '/../controllers/userController.php';
+        require_once __DIR__ . '/../controllers/ruanganController.php';
         $userList = (new userController($conn))->index();
+        $ruanganList = (new ruanganController($conn))->index();
 
         require __DIR__ . '/../views/user/screens/UserView.php';
     });

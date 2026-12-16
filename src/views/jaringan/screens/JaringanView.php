@@ -25,22 +25,18 @@ $utilisasi = $stats['total_unit'] > 0
     ? round(($stats['ip_terpakai'] / ($stats['ip_terpakai'] + $stats['host_kosong'])) * 100, 1)
     : 0;
 ?>
-<!DOCTYPE html>
-<html lang="id" data-theme="<?= ($_COOKIE['theme'] ?? 'light') === 'dark' ? 'dark' : 'light' ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SIM-Perbaikan - Jaringan &amp; Alokasi IP</title>
-    <link rel="icon" href="<?= BASE_URL ?>/favicon.svg" type="image/svg+xml">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" rel="stylesheet">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/navbar.css?v=<?= filemtime(dirname(__DIR__, 4) . '/public/assets/css/navbar.css') ?>">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/jaringan.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/modal.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/theme.css?v=<?= filemtime(BASE_PATH . '/public/assets/css/theme.css') ?>">
-</head>
-<body>
-    <?php $activeMenu = 'jaringan'; include BASE_PATH . '/components/shared/Navbar.php'; ?>
+<?php
+$pageTitle = 'SIM-Perbaikan - Jaringan & Alokasi IP';
+$activeMenu = 'jaringan';
+$layoutStyles = [
+    'css/navbar.css',
+    'css/jaringan.css',
+    'css/modal.css',
+    'css/theme.css',
+];
+$layoutScripts = ['js/jaringan.js'];
+require BASE_PATH . '/components/layout/header.php';
+?>
 
     <main class="jr-wrap">
 
@@ -194,24 +190,11 @@ $utilisasi = $stats['total_unit'] > 0
 
     <?php include dirname(__DIR__) . '/modals/AlokasiIpModal.php'; ?>
 
-    <div class="modal-overlay" id="modal-konfirmasi">
-        <div class="confirm-card">
-            <div class="confirm-card__icon"><span class="material-symbols-outlined" id="confirmIcon"><!-- diisi JS --></span></div>
-            <h3 class="confirm-card__title" id="confirmTitle"><!-- diisi JS --></h3>
-            <p class="confirm-card__text" id="confirmText"><!-- diisi JS --></p>
-            <div class="confirm-card__actions">
-                <button type="button" class="confirm-btn confirm-btn--cancel" onclick="closeModal('modal-konfirmasi')">Batal</button>
-                <button type="button" class="confirm-btn confirm-btn--primary" id="confirmActionBtn"><!-- diisi JS --></button>
-            </div>
-        </div>
-    </div>
+    <?php include BASE_PATH . '/components/modals/KonfirmasiModal.php'; ?>
 
     <script id="komputerDataJson" type="application/json"><?= json_encode($komputerList, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS) ?></script>
     <script>
-        window.BASE_URL = <?= json_encode(BASE_URL) ?>;
         window.JR_SUBNETS = <?= json_encode(array_column($subnets, 'prefix', 'cidr'), JSON_UNESCAPED_UNICODE) ?>;
         window.JR_DEFAULT_SUBNET = <?= json_encode($selectedSubnet !== '' ? $selectedSubnet : ($subnets[0]['cidr'] ?? '')) ?>;
     </script>
-    <script src="<?= BASE_URL ?>/assets/js/jaringan.js"></script>
-</body>
-</html>
+    <?php require BASE_PATH . '/components/layout/footer.php'; ?>

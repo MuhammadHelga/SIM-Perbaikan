@@ -1375,3 +1375,28 @@ main.page-wrap {
   display: block;
   overflow: hidden;
 }
+
+/* Info tiket pada tabel laporan */
+.ticket-no {
+  margin-top: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #2563eb;
+  letter-spacing: 0.01em;
+}
+
+.ticket-meta {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.ticket-assignee {
+  margin-top: 5px;
+  font-size: 0.7rem;
+  color: #475569;
+}
+
+[data-theme='dark'] .ticket-no { color: #93c5fd; }
+[data-theme='dark'] .ticket-meta,
+[data-theme='dark'] .ticket-assignee { color: #94a3b8; }

@@ -18,20 +18,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnExport) btnExport.addEventListener('click', exportCsv);
 });
 
-if (typeof openModal === 'undefined') {
-    window.openModal = function (id) {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('open');
-    };
-}
-
-if (typeof closeModal === 'undefined') {
-    window.closeModal = function (id) {
-        const el = document.getElementById(id);
-        if (el) el.classList.remove('open');
-    };
-}
-
 function getKomputerData() {
     const el = document.getElementById('komputerDataJson');
     if (!el) return [];

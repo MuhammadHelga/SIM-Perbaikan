@@ -1,27 +1,3 @@
-document.addEventListener('DOMContentLoaded', function () {
-    document.addEventListener('click', function (e) {
-        if (e.target.classList.contains('modal-overlay')) {
-            e.target.classList.remove('open');
-        }
-    });
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
-        }
-    });
-});
-
-function openModal(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.add('open');
-}
-
-function closeModal(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.remove('open');
-}
-
 function openUserModal() {
     const form = document.getElementById('form-user');
     form.reset();
@@ -48,6 +24,7 @@ function openUserEdit(btn) {
     document.getElementById('user-jabatan').value  = btn.dataset.jabatan || '';
     document.getElementById('user-username').value = btn.dataset.username || '';
     document.getElementById('user-role').value     = btn.dataset.role || 'teknisi';
+    document.getElementById('user-ruangan').value  = btn.dataset.idRuangan || '';
     form.action = (window.BASE_URL || '') + '/user/simpan';
 
     const passwordInput = document.getElementById('user-password');
@@ -76,32 +53,3 @@ function confirmUserDelete(id, username) {
     });
 }
 
-function openConfirmModal({ icon, title, text, confirmLabel, variant = 'primary', onConfirm }) {
-    const iconEl   = document.getElementById('confirmIcon');
-    const iconWrap = iconEl.parentElement;
-
-    iconEl.textContent = icon || 'help';
-    document.getElementById('confirmTitle').textContent = title || 'Konfirmasi';
-    document.getElementById('confirmText').textContent = text || 'Apakah kamu yakin?';
-
-    iconWrap.classList.remove('confirm-card__icon--green', 'confirm-card__icon--red');
-    if (variant === 'green') iconWrap.classList.add('confirm-card__icon--green');
-    if (variant === 'red')   iconWrap.classList.add('confirm-card__icon--red');
-
-    const oldBtn = document.getElementById('confirmActionBtn');
-    oldBtn.textContent = confirmLabel || 'Ya, Lanjutkan';
-
-    let buttonClass = 'confirm-btn--primary';
-    if (variant === 'green') buttonClass = 'confirm-btn--success';
-    else if (variant === 'red') buttonClass = 'confirm-btn--danger';
-    oldBtn.className = 'confirm-btn ' + buttonClass;
-
-    const freshBtn = oldBtn.cloneNode(true);
-    oldBtn.parentNode.replaceChild(freshBtn, oldBtn);
-    freshBtn.addEventListener('click', function () {
-        closeModal('modal-konfirmasi');
-        onConfirm();
-    });
-
-    openModal('modal-konfirmasi');
-}

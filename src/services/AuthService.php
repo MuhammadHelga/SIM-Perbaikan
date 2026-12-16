@@ -104,6 +104,9 @@ class AuthService
         $_SESSION['username']     = $user['username'];
         $_SESSION['nama']         = $user['nama'];
         $_SESSION['role']         = $user['role'];
+        $_SESSION['id_ruangan']   = isset($user['id_ruangan']) && $user['id_ruangan'] !== null
+            ? (int) $user['id_ruangan']
+            : null;
     }
 
     private function rememberSignature(array $user, int $expiry): string

@@ -1,19 +1,19 @@
 <?php
 
-require_once __DIR__ . '/../models/LaporanKerusakan.php';
-
 class RuangService
 {
-    private $laporan;
+    private StatistikRepository $statistik;
+    private RekapRuangRepository $rekap;
 
-    public function __construct($conn)
+    public function __construct(mysqli $conn)
     {
-        $this->laporan = new LaporanKerusakan($conn);
+        $this->statistik = new StatistikRepository($conn);
+        $this->rekap = new RekapRuangRepository($conn);
     }
 
     public function getTahunTersedia(): array
     {
-        return $this->laporan->tahunTersedia();
+        return $this->statistik->tahunTersedia();
     }
 
     /**
@@ -31,7 +31,7 @@ class RuangService
             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
         ];
 
-        $rows          = $this->laporan->recapSelesaiByRuangan($tahun);
+        $rows          = $this->rekap->recapSelesaiByRuangan($tahun);
         $jumlahRuangan = count($rows);
 
         // --- Kartu ringkasan (dari data tahun tsb, tanpa filter pencarian) ---
@@ -104,7 +104,7 @@ class RuangService
             'peakMonths'    => $peakMonths,
             'peakTotal'     => $peakTotal,
             'jumlahRuangan' => $jumlahRuangan,
-            'kecepatanServis' => $this->laporan->avgServiceDurationDays($tahun),
+            'kecepatanServis' => $this->statistik->avgServiceDurationDays($tahun),
         ];
     }
 }

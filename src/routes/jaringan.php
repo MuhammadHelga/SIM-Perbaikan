@@ -6,7 +6,7 @@
 
 return function (Router $router, mysqli $conn, string $basePath, AuthService $authService): void {
     $router->any('/jaringan', function () use ($conn, $basePath) {
-        requireLogin($basePath);
+        requireRole($basePath, ['admin']);
 
         require_once __DIR__ . '/../controllers/alokasiIpController.php';
         require_once __DIR__ . '/../controllers/subnetController.php';

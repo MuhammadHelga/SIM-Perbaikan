@@ -12,7 +12,7 @@ class User
     public function findByUsername($username)
     {
         $stmt = $this->conn->prepare(
-            "SELECT id, public_id, nama, jabatan, username, password_hash, role
+            "SELECT id, public_id, nama, jabatan, id_ruangan, username, password_hash, role
              FROM users
              WHERE username = ?
              LIMIT 1"
@@ -27,7 +27,7 @@ class User
     public function getById($id)
     {
         $stmt = $this->conn->prepare(
-            "SELECT id, public_id, nama, jabatan, username, password_hash, role
+            "SELECT id, public_id, nama, jabatan, id_ruangan, username, password_hash, role
              FROM users
              WHERE id = ?
              LIMIT 1"
@@ -42,7 +42,7 @@ class User
     public function getAll()
     {
         $stmt = $this->conn->prepare(
-            "SELECT id, public_id, nama, jabatan, username, role, created_at
+            "SELECT id, public_id, nama, jabatan, id_ruangan, username, role, created_at
              FROM users
              ORDER BY nama ASC, username ASC"
         );
@@ -52,29 +52,38 @@ class User
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function create($nama, $jabatan, $username, $passwordHash, $role)
+    public function create($nama, $jabatan, $username, $passwordHash, $role, $idRuangan = null)
     {
         $publicId = $this->generatePublicId();
 
         $stmt = $this->conn->prepare(
-            "INSERT INTO users (public_id, nama, jabatan, username, password_hash, role)
-             VALUES (?, ?, ?, ?, ?, ?)"
+            "INSERT INTO users (public_id, nama, jabatan, id_ruangan, username, password_hash, role)
+             VALUES (?, ?, ?, ?, ?, ?, ?)"
         );
 
-        $stmt->bind_param("ssssss", $publicId, $nama, $jabatan, $username, $passwordHash, $role);
+        $stmt->bind_param(
+            "sssisss",
+            $publicId,
+            $nama,
+            $jabatan,
+            $idRuangan,
+            $username,
+            $passwordHash,
+            $role
+        );
 
         return $stmt->execute();
     }
 
-    public function update($id, $nama, $jabatan, $username, $role)
+    public function update($id, $nama, $jabatan, $username, $role, $idRuangan = null)
     {
         $stmt = $this->conn->prepare(
             "UPDATE users
-             SET nama = ?, jabatan = ?, username = ?, role = ?
+             SET nama = ?, jabatan = ?, username = ?, role = ?, id_ruangan = ?
              WHERE id = ?"
         );
 
-        $stmt->bind_param("ssssi", $nama, $jabatan, $username, $role, $id);
+        $stmt->bind_param("ssssii", $nama, $jabatan, $username, $role, $idRuangan, $id);
 
         return $stmt->execute();
     }

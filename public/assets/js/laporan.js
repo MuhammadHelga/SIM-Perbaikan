@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     const filterForm = document.getElementById('filterForm');
     if (filterForm) {
-        ['periode', 'filterStatus', 'filterAcc'].forEach(function (id) {
+        ['periode', 'filterStatus', 'filterAcc', 'filterKategori', 'filterTeknisi'].forEach(function (id) {
             const el = document.getElementById(id);
             if (el) el.addEventListener('change', () => filterForm.requestSubmit());
         });
@@ -16,19 +16,6 @@ document.addEventListener('DOMContentLoaded', function () {
             filterForm.requestSubmit();
         });
     }
-
-    document.addEventListener('click', function (e) {
-        if (e.target.classList.contains('modal-overlay')) {
-            e.target.classList.remove('open');
-        }
-    });
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            closeAllCustomSelects();
-            document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
-        }
-    });
 
     const unitSelect = document.getElementById('unit');
     if (unitSelect) {
@@ -59,11 +46,14 @@ document.addEventListener('DOMContentLoaded', function () {
     initCustomSelect('jenis_barang');
     initCustomSelect('no_seri');
     initCustomSelect('jenis_poli', { searchable: false });
+    initCustomSelect('kategori', { searchable: false });
     initCustomSelect('status', { searchable: false });
     initCustomSelect('prioritas', { searchable: false });
-    document.addEventListener('click', function () {
-        closeAllCustomSelects();
-    });
+
+    const btnSimpanTeknisi = document.getElementById('btnSimpanTeknisi');
+    if (btnSimpanTeknisi) btnSimpanTeknisi.addEventListener('click', simpanPenugasanTeknisi);
+    const btnKirimKomentar = document.getElementById('btnKirimKomentar');
+    if (btnKirimKomentar) btnKirimKomentar.addEventListener('click', kirimKomentar);
 
     initMonthPicker();
     initTableScrollSync();
@@ -90,17 +80,6 @@ function initTableScrollSync() {
     }
 }
 
-function openModal(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.add('open');
-}
-
-function closeModal(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.remove('open');
-}
-
-
 // Konfigurasi header modal laporan per mode (tambah/edit/lihat).
 // Ini satu-satunya sumber teks judul, deskripsi, dan ikon — jangan set ulang di open*Modal().
 const FORM_MODES = {
@@ -113,6 +92,7 @@ function openTambahModal() {
     setFormMode('create');
     const form = document.getElementById('form-tambah-laporan');
     clearLaporanHistory();
+    clearLaporanComments();
     clearLegacyJenisPoliOption();
     form.reset();
     updateJenisPoliVisibility();
@@ -120,7 +100,10 @@ function openTambahModal() {
     document.getElementById('form-laporan-id').value = '';
     document.getElementById('waktu_kejadian').value = getCurrentLocalDateTime();
     setRecordedAt(null);
+    document.getElementById('status').value = 'Pending';
     document.getElementById('prioritas').value = 'Sedang';
+    const kategori = document.getElementById('kategori');
+    if (kategori) kategori.value = 'Hardware';
     form.action = (window.BASE_URL || '') + '/laporan/simpan';
 
     refreshAllCustomSelects();
@@ -133,6 +116,7 @@ function openEditModal(id) {
 
     setFormMode('edit', id);
     clearLaporanHistory();
+    clearLaporanComments();
     fillFormWithData(row);
     setRecordedAt(null);
 
@@ -150,8 +134,14 @@ function openDetailModal(id) {
     setFormMode('view', id);
     setRecordedAt(row.created_at || null);
 
+    const teknisiSelect = document.getElementById('laporanTeknisiSelect');
+    if (teknisiSelect) {
+        teknisiSelect.value = row.id_teknisi ? String(row.id_teknisi) : '';
+    }
+
     openModal('modal-form-laporan');
     loadLaporanHistory(id);
+    loadLaporanComments(id);
 }
 
 function clearLaporanHistory() {
@@ -226,6 +216,123 @@ function appendHistoryMessage(list, message) {
     list.appendChild(item);
 }
 
+function clearLaporanComments() {
+    const section = document.getElementById('laporanComments');
+    const list = document.getElementById('laporanKomentarList');
+    const input = document.getElementById('laporanKomentarInput');
+    if (section) section.hidden = true;
+    if (list) list.replaceChildren();
+    if (input) input.value = '';
+}
+
+function renderKomentar(list, comments) {
+    list.replaceChildren();
+    if (!comments || comments.length === 0) {
+        appendHistoryMessage(list, 'Belum ada komentar.');
+        return;
+    }
+
+    comments.forEach(function (comment) {
+        const item = document.createElement('li');
+        item.className = 'laporan-history__item';
+
+        const action = document.createElement('p');
+        action.className = 'laporan-history__action';
+        action.textContent = comment.actor_name || 'Pengguna';
+
+        const meta = document.createElement('p');
+        meta.className = 'laporan-history__meta';
+        meta.textContent = formatHistoryDate(comment.created_at);
+
+        const detail = document.createElement('p');
+        detail.className = 'laporan-history__detail';
+        detail.textContent = comment.isi || '';
+
+        item.append(action, meta, detail);
+        list.appendChild(item);
+    });
+}
+
+async function loadLaporanComments(id) {
+    const section = document.getElementById('laporanComments');
+    const list = document.getElementById('laporanKomentarList');
+    if (!section || !list) return;
+
+    section.hidden = false;
+    list.replaceChildren();
+    appendHistoryMessage(list, 'Memuat komentar...');
+
+    try {
+        const response = await fetch((window.BASE_URL || '') + '/laporan/' + encodeURIComponent(id) + '/komentar', {
+            headers: { Accept: 'application/json' },
+            credentials: 'same-origin'
+        });
+        if (!(response.headers.get('content-type') || '').includes('application/json')) {
+            throw new Error(response.redirected
+                ? 'Sesi login berakhir. Silakan login kembali.'
+                : 'Server mengembalikan respons komentar yang tidak valid.');
+        }
+        const comments = await response.json();
+        if (!response.ok) {
+            throw new Error(comments.error || 'Komentar tiket gagal dimuat.');
+        }
+        if (!Array.isArray(comments)) {
+            throw new Error('Format komentar tiket tidak valid.');
+        }
+        renderKomentar(list, comments);
+    } catch (error) {
+        list.replaceChildren();
+        appendHistoryMessage(list, error.message || 'Komentar tiket gagal dimuat.');
+    }
+}
+
+async function kirimKomentar() {
+    const id = Number(document.getElementById('form-laporan-id').value || 0);
+    const input = document.getElementById('laporanKomentarInput');
+    if (!id || !input) return;
+
+    const isi = input.value.trim();
+    if (!isi) {
+        alert('Komentar wajib diisi.');
+        input.focus();
+        return;
+    }
+
+    try {
+        const response = await fetch((window.BASE_URL || '') + '/laporan/' + encodeURIComponent(id) + '/komentar', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+            },
+            body: new URLSearchParams({
+                csrf: window.CSRF_TOKEN || '',
+                isi: isi
+            })
+        });
+        const data = await response.json().catch(function () { return null; });
+        if (!response.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || 'Komentar gagal dikirim.');
+        }
+        input.value = '';
+        renderKomentar(document.getElementById('laporanKomentarList'), data.comments || []);
+        showToast('Komentar berhasil dikirim.', 'success');
+    } catch (error) {
+        alert(error.message || 'Komentar gagal dikirim.');
+    }
+}
+
+function simpanPenugasanTeknisi() {
+    const id = Number(document.getElementById('form-laporan-id').value || 0);
+    const select = document.getElementById('laporanTeknisiSelect');
+    if (!id || !select) return;
+
+    postAction((window.BASE_URL || '') + '/laporan/teknisi/' + id, {
+        teknisi_id: select.value
+    });
+}
+
 function formatHistoryDate(value) {
     const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(value || ''));
     if (!match) return String(value || '');
@@ -292,6 +399,9 @@ function fillFormWithData(row) {
 
     syncSerialOptions();
     restoreSerialFromRow(row);
+
+    const kategori = document.getElementById('kategori');
+    if (kategori) kategori.value = row.kategori || 'Hardware';
 
     document.getElementById('rincian_kerusakan').value = row.kerusakan || '';
     document.getElementById('uraian_kegiatan').value = row.uraian || '';
@@ -386,35 +496,28 @@ function refreshBarangOptions(options) {
     const hasAssets = byBarang.size > 0;
 
     select.replaceChildren();
-    const placeholder = new Option('Pilih Jenis Barang', '');
-    placeholder.disabled = true;
+    const placeholder = new Option('— Tanpa aset / non-perangkat —', '');
     placeholder.selected = true;
     select.add(placeholder);
 
     if (hasAssets) {
         // Hanya jenis barang yang terdaftar sebagai aset di ruangan ini.
         byBarang.forEach((name, idBarang) => select.add(new Option(name, idBarang)));
-        select.disabled = false;
     } else if (preserveValue !== '') {
         // Mode edit laporan lama: pertahankan jenis barang yang sudah tersimpan.
         const match = select._fullOptions.find(
             o => o.textContent.trim().toLowerCase() === preserveValue.toLowerCase()
         );
         select.add(new Option(preserveValue, match ? match.value : '', false, true));
-        select.disabled = false;
-    } else {
-        // Ruangan tanpa aset (mode tambah): kunci dropdown, minta tambah aset dulu.
-        placeholder.textContent = unitId ? 'Belum ada aset di ruangan ini' : 'Pilih Jenis Barang';
-        select.disabled = true;
     }
+    select.disabled = false;
 
     if (hint) {
         if (hasAssets) {
-            hint.textContent = 'Hanya menampilkan jenis barang yang terdaftar di ruangan ini.';
+            hint.textContent = 'Pilih jenis barang bila tiket terkait aset; biarkan tanpa aset untuk tiket non-perangkat.';
             hint.style.display = 'block';
         } else if (unitId && preserveValue === '') {
-            hint.innerHTML = 'Ruangan ini belum punya aset terdaftar. Tambahkan asetnya dulu di '
-                + '<a href="' + (window.BASE_URL || '') + '/unit">menu Unit &amp; Barang</a>.';
+            hint.textContent = 'Belum ada aset terdaftar di ruangan ini. Tiket tetap bisa disimpan tanpa aset.';
             hint.style.display = 'block';
         } else {
             hint.style.display = 'none';
@@ -572,8 +675,20 @@ function setFormMode(mode, id) {
 
     form.querySelectorAll('input, select, textarea').forEach(function (field) {
         if (field.id === 'form-laporan-id') return; // hidden id, selalu aktif
+        if (field.dataset && field.dataset.keepEnabled === '1') return;
         field.disabled = isView;
     });
+
+    const isPelapor = (window.CURRENT_USER_ROLE || '') === 'pelapor';
+    const statusSection = document.getElementById('laporanStatusSection');
+    if (statusSection) statusSection.hidden = isPelapor;
+
+    const assignRow = document.getElementById('laporanAssignRow');
+    if (assignRow) {
+        const role = window.CURRENT_USER_ROLE || '';
+        const canAssign = mode === 'view' && (role === 'admin' || role === 'teknisi');
+        assignRow.hidden = !canAssign;
+    }
 
     document.getElementById('formLaporanActions').style.display = isView ? 'none' : 'flex';
     document.getElementById('formLaporanViewActions').style.display = isView ? 'flex' : 'none';
@@ -619,47 +734,6 @@ function kirimBarang(id) {
             postAction((window.BASE_URL || '') + '/laporan/kirim/' + id);
         }
     });
-}
-
-function openConfirmModal({ icon, title, text, confirmLabel, variant = 'primary', onConfirm }) {
-    const iconEl = document.getElementById('confirmIcon');
-    const iconWrap = iconEl.parentElement;
-
-    iconEl.textContent = icon || 'help';
-    document.getElementById('confirmTitle').textContent = title || 'Konfirmasi';
-    document.getElementById('confirmText').textContent = text || 'Apakah kamu yakin?';
-
-    iconWrap.classList.remove('confirm-card__icon--green');
-    if (variant === 'green') {
-        iconWrap.classList.add('confirm-card__icon--green');
-    }
-
-    iconWrap.classList.remove('confirm-card__icon--red');
-    if (variant === 'red') {
-        iconWrap.classList.add('confirm-card__icon--red');
-    }
-
-    const oldBtn = document.getElementById('confirmActionBtn');
-    oldBtn.textContent = confirmLabel || 'Ya, Lanjutkan';
-
-    let buttonClass = 'confirm-btn--primary';
-
-    if (variant === 'green') {
-        buttonClass = 'confirm-btn--success';
-    } else if (variant === 'red') {
-        buttonClass = 'confirm-btn--danger';
-    }
-
-    oldBtn.className = 'confirm-btn ' + buttonClass;
-
-    const freshBtn = oldBtn.cloneNode(true);
-    oldBtn.parentNode.replaceChild(freshBtn, oldBtn);
-    freshBtn.addEventListener('click', function () {
-        closeModal('modal-konfirmasi');
-        onConfirm();
-    });
-
-    openModal('modal-konfirmasi');
 }
 
 function initMonthPicker() {

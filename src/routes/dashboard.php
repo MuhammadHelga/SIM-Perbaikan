@@ -10,11 +10,15 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
             redirect($basePath . '/login');
         }
 
-        redirect($basePath . '/dashboard');
+        redirect($basePath . (($_SESSION['role'] ?? '') === 'pelapor' ? '/laporan' : '/dashboard'));
     });
 
     $router->any('/dashboard', function () use ($conn, $basePath) {
         requireLogin($basePath);
+
+        if (($_SESSION['role'] ?? '') === 'pelapor') {
+            redirect($basePath . '/laporan');
+        }
 
         require_once __DIR__ . '/../services/DashboardService.php';
         $service = new DashboardService($conn);
@@ -34,6 +38,10 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
     // Cetak dashboard: ringkasan KPI, tabel rekap bulanan, grafik & tabel distribusi.
     $router->any('/dashboard/cetak', function () use ($conn, $basePath) {
         requireLogin($basePath);
+
+        if (($_SESSION['role'] ?? '') === 'pelapor') {
+            redirect($basePath . '/laporan');
+        }
 
         require_once __DIR__ . '/../services/DashboardService.php';
         $service = new DashboardService($conn);

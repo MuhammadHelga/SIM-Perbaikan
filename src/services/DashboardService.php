@@ -1,14 +1,12 @@
 <?php
 
-require_once __DIR__ . '/../models/LaporanKerusakan.php';
-
 class DashboardService
 {
-    private $laporan;
+    private StatistikRepository $statistik;
 
-    public function __construct($conn)
+    public function __construct(mysqli $conn)
     {
-        $this->laporan = new LaporanKerusakan($conn);
+        $this->statistik = new StatistikRepository($conn);
     }
 
     /**
@@ -18,7 +16,7 @@ class DashboardService
      */
     public function getTahunTersedia(): array
     {
-        return $this->laporan->tahunTersedia();
+        return $this->statistik->tahunTersedia();
     }
 
     /**
@@ -28,9 +26,9 @@ class DashboardService
      */
     public function getData(int $tahun): array
     {
-        $total     = $this->laporan->countAll($tahun);
-        $selesai   = $this->laporan->countSelesai($tahun);
-        $totalLalu = $this->laporan->countAll($tahun - 1);
+        $total     = $this->statistik->countAll($tahun);
+        $selesai   = $this->statistik->countSelesai($tahun);
+        $totalLalu = $this->statistik->countAll($tahun - 1);
 
         $delta = $totalLalu > 0
             ? (int) round(($total - $totalLalu) / $totalLalu * 100)
@@ -41,17 +39,17 @@ class DashboardService
 
         return [
             'total'           => $total,
-            'dalam'           => $this->laporan->countDalamPenanganan($tahun),
+            'dalam'           => $this->statistik->countDalamPenanganan($tahun),
             'selesai'         => $selesai,
-            'kritis'          => $this->laporan->countKritis($tahun),
+            'kritis'          => $this->statistik->countKritis($tahun),
             'solveRate'       => $total > 0 ? (int) round($selesai / $total * 100) : 0,
             'delta'           => $delta,
             'tahun'           => $tahun,
             'tahunLalu'       => $tahun - 1,
-            'monthly'         => $this->laporan->monthlyRecap($tahun),
-            'byBarang'        => $this->laporan->countByBarang($tahun, null),
-            'monthlyByBarang' => $this->laporan->monthlyByBarang($tahun),
-            'byBarangPerTahun' => $this->laporan->countByBarangPerTahun($tahunNaik),
+            'monthly'         => $this->statistik->monthlyRecap($tahun),
+            'byBarang'        => $this->statistik->countByBarang($tahun, null),
+            'monthlyByBarang' => $this->statistik->monthlyByBarang($tahun),
+            'byBarangPerTahun' => $this->statistik->countByBarangPerTahun($tahunNaik),
         ];
     }
 }

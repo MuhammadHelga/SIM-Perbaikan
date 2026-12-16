@@ -14,6 +14,11 @@
 
 const CUSTOM_SELECTS = {};
 
+// Klik di luar dropdown menutup semua custom select yang terbuka.
+document.addEventListener('click', function () {
+    closeAllCustomSelects();
+});
+
 function initCustomSelect(selectId, options) {
     options = options || {};
     const searchable = options.searchable !== false;
@@ -271,7 +276,7 @@ function refreshCustomSelect(selectId) {
 }
 
 function refreshAllCustomSelects() {
-    ['unit', 'jenis_barang', 'no_seri', 'jenis_poli', 'status', 'prioritas'].forEach(refreshCustomSelect);
+    ['unit', 'jenis_barang', 'no_seri', 'jenis_poli', 'kategori', 'status', 'prioritas'].forEach(refreshCustomSelect);
 }
 
 function closeAllCustomSelects() {

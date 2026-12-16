@@ -22,6 +22,7 @@ header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 
 require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/../src/autoload.php';
 require __DIR__ . '/../config/conf.php';
 
 // ===== Penanganan error: detail ke log, pengguna melihat halaman 500 =====

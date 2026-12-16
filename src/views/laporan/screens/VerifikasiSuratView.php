@@ -503,6 +503,12 @@ $base = BASE_URL;
                         <label>Rincian Kerusakan</label>
                         <span><?= htmlspecialchars($row['rincian_kerusakan'] ?? 'Kerusakan Perangkat') ?></span>
                     </div>
+                    <?php if (!empty($row['keterangan_tambahan'])): ?>
+                    <div class="extra-item" style="grid-column: 1 / -1;">
+                        <label>Keterangan Tambahan</label>
+                        <span><?= htmlspecialchars($row['keterangan_tambahan']) ?></span>
+                    </div>
+                    <?php endif; ?>
                     <div class="extra-item" style="grid-column: 1 / -1; margin-top: 4px;">
                         <label>Kode TTE</label>
                         <span class="code-pill"><?= htmlspecialchars($ttdCode) ?></span>
