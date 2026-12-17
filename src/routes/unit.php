@@ -274,6 +274,11 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
         redirect($basePath . '/unit');
     });
 
+    $router->get('/unit/aset/detail/{id:\d+}', function (array $params) use ($conn, $basePath) {
+        requireRole($basePath, ['admin', 'teknisi']);
+        (new asetDetailController($conn))->halaman((int) $params['id']);
+    });
+
     $router->any('/unit', function () use ($conn, $basePath) {
         requireRole($basePath, ['admin', 'teknisi']);
 

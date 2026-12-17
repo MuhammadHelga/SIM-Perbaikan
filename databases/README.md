@@ -184,6 +184,7 @@ nomornya jadi `00044-dev.sql`. Detail: `vendor/byjg/migration/docs/migration-scr
 | `laporan_kerusakan` | Data laporan/tiket: `nomor_tiket`, `kategori`, jenis poli, barang/aset opsional, pelapor (`id_pelapor`), teknisi (`id_teknisi`), status, prioritas, pengiriman |
 | `laporan_riwayat` | Catatan aktivitas laporan, pengguna, detail perubahan, transisi status (`status_lama`/`status_baru`), dan waktu |
 | `tiket_komentar` | Komentar/percakapan teks pada tiket (tanpa lampiran) |
+| `notifikasi` | Notifikasi in-app per user (tiket baru, penugasan, perubahan status, komentar) |
 | `surat_kerusakan` | Data surat pengantar kerusakan: `verify_uid`, nama/jabatan pelapor, `keterangan_tambahan`, nomor & tanggal surat, ACC kabag |
 | `migration_version` | Versi migrasi (dikelola tool, jangan diubah manual) |
 
@@ -198,6 +199,8 @@ Kolom penting di `laporan_kerusakan`:
 `waktu_kejadian` mencatat waktu kejadian/laporan diterima bila diketahui, sedangkan
 `created_at` otomatis mencatat waktu data dimasukkan ke sistem. Migrasi versi 15
 membiarkan `waktu_kejadian` laporan lama tetap `NULL` karena waktu sebenarnya tidak diketahui.
+
+`first_response_at` mencatat respons pertama petugas IT dan `resolved_at` mencatat saat status pertama kali menjadi `Selesai` (dibersihkan bila tiket dibuka kembali); keduanya dipakai dashboard Kinerja IT untuk MTTR & SLA.
 
 Riwayat pada `laporan_riwayat` mulai tercatat sejak migrasi versi 14 diterapkan;
 aktivitas laporan yang terjadi sebelumnya tidak dapat direkonstruksi otomatis.

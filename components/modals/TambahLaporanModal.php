@@ -10,6 +10,7 @@
  */
 $pelaporUnitId = (int) ($pelaporUnitId ?? 0);
 $teknisiList = $teknisiList ?? [];
+$isPelapor = $isPelapor ?? false;
 ?>
 <div class="modal-overlay" id="modal-form-laporan">
     <div class="form-card">
@@ -137,15 +138,15 @@ $teknisiList = $teknisiList ?? [];
                 </div>
             </div>
 
-            <h3 class="form-section-title">Detail Pekerjaan</h3>
+            <h3 class="form-section-title">Detail Masalah &amp; Pekerjaan</h3>
             <div class="form-group">
-                <label for="rincian_kerusakan">Rincian Kerusakan</label>
+                <label for="rincian_kerusakan">Rincian Masalah / Keluhan</label>
                 <textarea id="rincian_kerusakan" name="rincian_kerusakan" rows="3" placeholder="Contoh: SIMRS admisi tidak bisa" required></textarea>
             </div>
 
-            <div class="form-group">
-                <label for="uraian_kegiatan">Uraian Kegiatan</label>
-                <textarea id="uraian_kegiatan" name="uraian_kegiatan" rows="3" placeholder="Contoh: Melakukan konfigurasi jaringan IP static"></textarea>
+            <div class="form-group" id="laporanUraianGroup"<?= $isPelapor ? ' hidden' : '' ?>>
+                <label for="uraian_kegiatan">Uraian Kegiatan / Penanganan IT <span class="form-label-optional">(diisi petugas IT)</span></label>
+                <textarea id="uraian_kegiatan" name="uraian_kegiatan" rows="3" placeholder="Catatan diagnosa / tindakan petugas IT"></textarea>
             </div>
 
             <div id="laporanStatusSection">

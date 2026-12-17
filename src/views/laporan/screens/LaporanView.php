@@ -15,9 +15,11 @@ $kategoriFilter = $kategoriFilter ?? '';
 $teknisiFilter  = (int) ($teknisiFilter ?? 0);
 $roleUser      = $_SESSION['role'] ?? '';
 $isAdmin       = $roleUser === 'admin';
+$isTeknisi     = $roleUser === 'teknisi';
 $isKabag       = $roleUser === 'kabag';
 $isPelapor     = $roleUser === 'pelapor';
 $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
+$canViewAsset  = in_array($roleUser, ['admin', 'teknisi'], true);
 $pelaporUnitId = (int) ($_SESSION['id_ruangan'] ?? 0);
 $teknisiList  = array_values(array_filter(
     $userList,
@@ -365,8 +367,8 @@ require BASE_PATH . '/components/layout/header.php';
                             <th class="col-barang">Barang</th>
                             <th class="col-tipe">Tipe</th>
                             <th class="col-sn">Serial Number</th>
-                            <th class="col-kerusakan">Kerusakan</th>
-                            <th class="col-uraian">Uraian Kegiatan</th>
+                            <th class="col-kerusakan">Masalah / Keluhan</th>
+                            <th class="col-uraian">Uraian / Penanganan</th>
                             <th class="col-hasil">Hasil</th>
                             <th class="col-acc">ACC Surat</th>
                             <th class="col-tgl-kirim">Tgl Kirim/Terima</th>
@@ -413,7 +415,13 @@ require BASE_PATH . '/components/layout/header.php';
                                 <?php endif; ?>
                             </td>
                             <td class="col-tipe"><?= htmlspecialchars(!empty($row['tipe_barang']) ? $row['tipe_barang'] : '-') ?></td>
-                            <td class="col-sn"><?= htmlspecialchars($row['serial_number'] ?? '-') ?></td>
+                            <td class="col-sn">
+                                <?php if ($canViewAsset && !empty($row['id_aset'])): ?>
+                                    <a class="asset-link" href="<?= BASE_URL ?>/unit/aset/detail/<?= (int) $row['id_aset'] ?>" title="Lihat detail aset"><?= htmlspecialchars($row['serial_number'] ?? '-') ?></a>
+                                <?php else: ?>
+                                    <?= htmlspecialchars($row['serial_number'] ?? '-') ?>
+                                <?php endif; ?>
+                            </td>
                             <td class="truncate col-kerusakan" title="<?= htmlspecialchars($row['kerusakan']) ?>"><?= htmlspecialchars($row['kerusakan']) ?></td>
                             <td class="truncate col-uraian" title="<?= htmlspecialchars($row['uraian']) ?>"><?= htmlspecialchars($row['uraian']) ?></td>
                             <td class="col-hasil">
@@ -508,7 +516,7 @@ require BASE_PATH . '/components/layout/header.php';
                                         <?php endif; ?>
                                     <?php else: ?>
                                         <?php
-                                            $canEdit = $isAdmin
+                                            $canEdit = $isAdmin || $isTeknisi
                                                 || ($isPelapor && $currentUserId > 0 && (int) ($row['id_pelapor'] ?? 0) === $currentUserId);
                                         ?>
                                         <?php if ($canEdit): ?>

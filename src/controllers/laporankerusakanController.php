@@ -36,6 +36,11 @@ class laporankerusakanController
         return ($_SESSION['role'] ?? '') === 'admin';
     }
 
+    private function isTeknisi(): bool
+    {
+        return ($_SESSION['role'] ?? '') === 'teknisi';
+    }
+
     private function isPelapor(): bool
     {
         return ($_SESSION['role'] ?? '') === 'pelapor';
@@ -75,7 +80,7 @@ class laporankerusakanController
         if (!$row) {
             return false;
         }
-        if ($this->isAdmin()) {
+        if ($this->isAdmin() || $this->isTeknisi()) {
             return true;
         }
         if (!$this->isPelapor() || !$this->canAccessReport($row)) {
@@ -170,8 +175,8 @@ class laporankerusakanController
 
         $header = [
             'No', 'Tanggal', 'Waktu Kejadian', 'Unit/Ruangan', 'Jenis Poli',
-            'Jenis Barang', 'Tipe', 'No Seri', 'Rincian Kerusakan',
-            'Uraian Kegiatan', 'Status', 'Prioritas', 'Status Kirim',
+            'Jenis Barang', 'Tipe', 'No Seri', 'Rincian Masalah / Keluhan',
+            'Uraian Kegiatan / Penanganan IT', 'Status', 'Prioritas', 'Status Kirim',
             'Tgl Kirim', 'Tgl Terima', 'ACC', 'No Surat', 'Pelapor',
             'No. Tiket', 'Kategori', 'Teknisi',
         ];
@@ -391,6 +396,8 @@ class laporankerusakanController
                 $input['unit_id'] = $unitId;
                 $input['status'] = 'Pending';
                 $input['prioritas'] = 'Sedang';
+                // Uraian kegiatan adalah catatan internal petugas IT, bukan isian pelapor.
+                $input['uraian_kegiatan'] = '';
             }
 
             [$data, $errors] = LaporanValidator::validate($this->conn, $input);
@@ -441,10 +448,12 @@ class laporankerusakanController
                     flash('error', 'Akun pelapor belum memiliki unit/ruangan. Hubungi admin IT.');
                     redirect($basePath . '/laporan');
                 }
-                // Pelapor hanya mengubah isi laporan; unit, status, dan prioritas tetap terkunci.
+                // Pelapor hanya mengubah isi laporan; unit, status, prioritas,
+                // dan uraian kegiatan (catatan petugas IT) tetap terkunci.
                 $input['unit_id']   = $unitId;
                 $input['status']    = $existing['status_penanganan'];
                 $input['prioritas'] = $existing['prioritas'];
+                $input['uraian_kegiatan'] = (string) ($existing['uraian_kegiatan'] ?? '');
             }
             if (!isset($input['prioritas']) || $input['prioritas'] === '') {
                 $input['prioritas'] = $existing['prioritas'];

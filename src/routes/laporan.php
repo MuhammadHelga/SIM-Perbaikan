@@ -91,7 +91,7 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
     });
 
     $router->any('/laporan/update', function () use ($conn, $basePath) {
-        requireRole($basePath, ['admin', 'pelapor']);
+        requireRole($basePath, ['admin', 'teknisi', 'pelapor']);
         (new laporankerusakanController($conn))->perbarui($basePath);
     });
 

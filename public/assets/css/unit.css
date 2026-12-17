@@ -258,6 +258,8 @@ body {
 .icon-action.text-danger:hover { background: #ffdad6; }
 .icon-action.text-success { color: #15803d; }
 .icon-action.text-success:hover { background: #dcfce7; }
+.icon-action.text-blue { color: #1d4ed8; }
+.icon-action.text-blue:hover { background: #dbeafe; }
 
 /* Aksi kanan header tabel (toggle + tombol tambah) */
 .table-header__actions {

@@ -328,6 +328,10 @@ require BASE_PATH . '/components/layout/header.php';
                                 </td>
                                 <td><?= $tipe !== '' ? htmlspecialchars($tipe) : '-' ?></td>
                                 <td class="action-buttons">
+                                    <a href="<?= BASE_URL ?>/unit/aset/detail/<?= (int)$a['id'] ?>"
+                                       class="icon-action text-blue" title="Detail aset &amp; riwayat">
+                                        <span class="material-symbols-outlined">visibility</span>
+                                    </a>
                                     <button type="button" class="icon-action text-warning" title="Edit"
                                         data-id="<?= (int)$a['id'] ?>"
                                         data-id-ruangan="<?= (int)$a['id_ruangan'] ?>"

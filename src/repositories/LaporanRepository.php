@@ -79,6 +79,14 @@ class LaporanRepository
             $params[] = (int) $filters['unit_scope'];
         }
 
+        // Riwayat laporan untuk satu aset fisik.
+        $idAset = (int) ($filters['id_aset'] ?? 0);
+        if ($idAset > 0) {
+            $where   .= ' AND lk.id_aset = ?';
+            $types   .= 'i';
+            $params[] = $idAset;
+        }
+
         // Filter status ACC surat (untuk panel kabag).
         $acc = (string) ($filters['acc'] ?? '');
         if ($acc === 'menunggu' || $acc === 'diacc') {
@@ -312,6 +320,44 @@ class LaporanRepository
         ];
     }
 
+    /**
+     * Ringkasan laporan untuk satu aset (KPI halaman detail aset).
+     *
+     * @return array{total:int, pending:int, proses:int, selesai:int, terakhir_90h:int, sering_rusak:bool, terakhir_tanggal:string|null}
+     */
+    public function getAsetSummary(int $asetId): array
+    {
+        $hari = defined('SERING_RUSAK_HARI') ? max(1, (int) SERING_RUSAK_HARI) : 90;
+        $min  = defined('SERING_RUSAK_MIN') ? max(1, (int) SERING_RUSAK_MIN) : 3;
+
+        $stmt = $this->conn->prepare(
+            "SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN status_penanganan = 'Pending' THEN 1 ELSE 0 END) AS pending,
+                SUM(CASE WHEN status_penanganan = 'Proses' THEN 1 ELSE 0 END) AS proses,
+                SUM(CASE WHEN status_penanganan = 'Selesai' THEN 1 ELSE 0 END) AS selesai,
+                SUM(CASE WHEN tanggal >= DATE_SUB(CURDATE(), INTERVAL {$hari} DAY) THEN 1 ELSE 0 END) AS terakhir_90h,
+                MAX(tanggal) AS terakhir_tanggal
+             FROM laporan_kerusakan
+             WHERE id_aset = ?"
+        );
+        $stmt->bind_param('i', $asetId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+
+        $recent = (int) ($row['terakhir_90h'] ?? 0);
+
+        return [
+            'total'            => (int) ($row['total'] ?? 0),
+            'pending'          => (int) ($row['pending'] ?? 0),
+            'proses'           => (int) ($row['proses'] ?? 0),
+            'selesai'          => (int) ($row['selesai'] ?? 0),
+            'terakhir_90h'     => $recent,
+            'sering_rusak'     => $recent >= $min,
+            'terakhir_tanggal' => isset($row['terakhir_tanggal']) ? (string) $row['terakhir_tanggal'] : null,
+        ];
+    }
+
     // READ BY ID
     public function getById($id)
     {
@@ -504,6 +550,51 @@ class LaporanRepository
         $stmt->bind_param('ii', $idTeknisi, $id);
 
         return $stmt->execute();
+    }
+
+    /** Catat respons pertama petugas IT bila belum ada. */
+    public function markFirstResponse(int $id): bool
+    {
+        $stmt = $this->conn->prepare(
+            'UPDATE laporan_kerusakan
+             SET first_response_at = COALESCE(first_response_at, NOW())
+             WHERE id = ?'
+        );
+        $stmt->bind_param('i', $id);
+
+        return $stmt->execute();
+    }
+
+    /** Catat waktu penyelesaian tiket. */
+    public function markResolved(int $id): bool
+    {
+        $stmt = $this->conn->prepare('UPDATE laporan_kerusakan SET resolved_at = NOW() WHERE id = ?');
+        $stmt->bind_param('i', $id);
+
+        return $stmt->execute();
+    }
+
+    /** Hapus waktu penyelesaian bila tiket dibuka kembali (bukan Selesai). */
+    public function clearResolved(int $id): bool
+    {
+        $stmt = $this->conn->prepare('UPDATE laporan_kerusakan SET resolved_at = NULL WHERE id = ?');
+        $stmt->bind_param('i', $id);
+
+        return $stmt->execute();
+    }
+
+    public function getUserRole(?int $userId): ?string
+    {
+        if ($userId === null || $userId <= 0) {
+            return null;
+        }
+
+        $stmt = $this->conn->prepare('SELECT role FROM users WHERE id = ? LIMIT 1');
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+
+        return $row ? (string) $row['role'] : null;
     }
 
     // DELETE

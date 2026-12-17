@@ -82,6 +82,35 @@ class AsetBarang
         return $stmt->get_result()->fetch_assoc();
     }
 
+    /** Detail aset lengkap dengan nama ruangan, nama & kategori barang. */
+    public function getDetailById(int $id): ?array
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT a.id, a.id_ruangan, r.nama_ruangan,
+                    a.id_barang, b.nama_barang, b.kategori,
+                    a.serial_number, a.tipe, a.keterangan, a.aktif, a.created_at
+             FROM aset_barang a
+             INNER JOIN ruangan r ON r.id = a.id_ruangan
+             INNER JOIN barang  b ON b.id = a.id_barang
+             WHERE a.id = ?
+             LIMIT 1"
+        );
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+
+        if (!$row) {
+            return null;
+        }
+
+        $row['id']         = (int) $row['id'];
+        $row['id_ruangan'] = (int) $row['id_ruangan'];
+        $row['id_barang']  = (int) $row['id_barang'];
+        $row['aktif']      = (int) $row['aktif'];
+
+        return $row;
+    }
+
     /**
      * Aset aktif milik satu ruangan (untuk filter dropdown barang).
      * @return array<int, array<string, mixed>>

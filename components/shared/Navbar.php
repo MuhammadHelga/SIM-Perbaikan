@@ -6,6 +6,7 @@ $role = $_SESSION['role'] ?? '';
 
 $menus = [
     'dashboard'   => ['label' => 'Dashboard',        'icon' => 'grid_view',     'url' => BASE_URL . '/dashboard'],
+    'kinerja'     => ['label' => 'Kinerja IT',        'icon' => 'monitoring',    'url' => BASE_URL . '/dashboard/kinerja'],
     'laporan'     => ['label' => 'Laporan Kegiatan', 'icon' => 'assignment',    'url' => BASE_URL . '/laporan'],
     'ruang'       => ['label' => 'Rekap Ruang',      'icon' => 'meeting_room',  'url' => BASE_URL . '/ruang'],
     'unit_barang' => ['label' => 'Unit & Barang',    'icon' => 'settings',      'url' => BASE_URL . '/unit'],
@@ -24,9 +25,18 @@ if ($role === 'admin') {
     unset($menus['ruang'], $menus['jaringan'], $menus['unit_barang'], $menus['subnet'], $menus['user']);
 } else {
     // Pelapor / role tak dikenal: hanya tiket milik unitnya.
-    unset($menus['dashboard'], $menus['ruang'], $menus['jaringan'], $menus['unit_barang'], $menus['subnet'], $menus['user']);
+    unset($menus['dashboard'], $menus['kinerja'], $menus['ruang'], $menus['jaringan'], $menus['unit_barang'], $menus['subnet'], $menus['user']);
     if (isset($menus['laporan'])) {
         $menus['laporan']['label'] = 'Tiket Saya';
+    }
+}
+
+$unreadNotif = 0;
+if (!empty($_SESSION['user_id']) && function_exists('db')) {
+    try {
+        $unreadNotif = (new NotifikasiRepository(db()))->countUnread((int) $_SESSION['user_id']);
+    } catch (Throwable $e) {
+        $unreadNotif = 0;
     }
 }
 
@@ -116,6 +126,13 @@ try {
         <?php endif; ?>
 
         <div class="app-navbar__foot">
+            <a href="<?= htmlspecialchars(BASE_URL . '/notifikasi', ENT_QUOTES, 'UTF-8') ?>"
+               class="nav-notif" title="Notifikasi" aria-label="Notifikasi">
+                <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+                <?php if ($unreadNotif > 0): ?>
+                    <span class="nav-notif__badge"><?= $unreadNotif > 99 ? '99+' : (int) $unreadNotif ?></span>
+                <?php endif; ?>
+            </a>
             <button type="button" class="theme-toggle" aria-label="Ganti tema">
                 <span class="material-symbols-outlined">dark_mode</span>
             </button>

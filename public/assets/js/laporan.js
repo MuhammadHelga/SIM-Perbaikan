@@ -117,6 +117,7 @@ function openEditModal(id) {
     const role = window.CURRENT_USER_ROLE || '';
     const currentUserId = Number(window.CURRENT_USER_ID || 0);
     const canEdit = role === 'admin'
+        || role === 'teknisi'
         || (role === 'pelapor' && currentUserId > 0 && Number(row.id_pelapor || 0) === currentUserId);
     if (!canEdit) {
         alert('Anda tidak memiliki izin untuk mengedit laporan ini.');
@@ -694,6 +695,19 @@ function setFormMode(mode, id) {
     const unitField = document.getElementById('unit');
     if (unitField && !isView && isPelapor) {
         unitField.disabled = true;
+    }
+
+    // Uraian kegiatan = catatan petugas IT. Pelapor tidak bisa mengisinya;
+    // saat melihat detail, hanya ditampilkan read-only bila sudah ada isinya.
+    const uraianGroup = document.getElementById('laporanUraianGroup');
+    const uraianInput = document.getElementById('uraian_kegiatan');
+    if (uraianGroup && uraianInput) {
+        const adaIsiUraian = uraianInput.value.trim() !== '';
+        const tampilUraian = !isPelapor || (mode === 'view' && adaIsiUraian);
+        uraianGroup.hidden = !tampilUraian;
+        if (isPelapor && mode !== 'view') {
+            uraianInput.disabled = true;
+        }
     }
 
     const assignRow = document.getElementById('laporanAssignRow');

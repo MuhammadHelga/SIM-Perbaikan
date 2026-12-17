@@ -11,6 +11,7 @@ class LaporanWorkflowService
     private LaporanHistoryRepository $history;
     private SuratKerusakanRepository $surat;
     private TiketKomentarRepository $komentar;
+    private NotifikasiRepository $notifikasi;
 
     public function __construct(mysqli $conn)
     {
@@ -19,6 +20,54 @@ class LaporanWorkflowService
         $this->history = new LaporanHistoryRepository($conn);
         $this->surat = new SuratKerusakanRepository($conn);
         $this->komentar = new TiketKomentarRepository($conn);
+        $this->notifikasi = new NotifikasiRepository($conn);
+    }
+
+    private function ringkas(string $text, int $max = 120): string
+    {
+        $text = trim((string) preg_replace('/\s+/', ' ', $text));
+        if (mb_strlen($text) <= $max) {
+            return $text;
+        }
+
+        return rtrim(mb_substr($text, 0, $max - 1)) . '…';
+    }
+
+    private function actorRole(?int $userId): string
+    {
+        return (string) ($this->laporan->getUserRole($userId) ?? '');
+    }
+
+    /** Catat respons pertama hanya bila aktor adalah petugas IT (admin/teknisi). */
+    private function catatResponsPertama(int $laporanId, ?int $userId): void
+    {
+        if (in_array($this->actorRole($userId), ['admin', 'teknisi'], true)) {
+            $this->laporan->markFirstResponse($laporanId);
+        }
+    }
+
+    /**
+     * Kirim notifikasi ke banyak user (tanpa duplikat, kecuali aktor).
+     *
+     * @param array<int, int|null> $userIds
+     */
+    private function kirimNotifikasiKeBanyak(
+        array $userIds,
+        int $laporanId,
+        string $tipe,
+        string $judul,
+        string $pesan,
+        ?int $kecualiUserId = null
+    ): void {
+        $seen = [];
+        foreach ($userIds as $uid) {
+            $uid = (int) $uid;
+            if ($uid <= 0 || $uid === $kecualiUserId || isset($seen[$uid])) {
+                continue;
+            }
+            $seen[$uid] = true;
+            $this->notifikasi->create($uid, $laporanId, $tipe, $judul, $pesan);
+        }
     }
 
     /**
@@ -122,6 +171,33 @@ class LaporanWorkflowService
                 throw new RuntimeException('Gagal mencatat pembuatan laporan.');
             }
 
+            // Notifikasi tiket baru untuk admin/teknisi (kecuali pembuat).
+            $row = $this->laporan->getById($newId);
+            if ($row) {
+                $nomor = (string) ($row['nomor_tiket'] ?? ('#' . $newId));
+                $judul = 'Tiket baru ' . $nomor;
+                $pesan = 'Tiket ' . ($data['kategori'] ?? 'Hardware') . ' dari '
+                    . ($row['urusan'] ?? 'Unit') . ': ' . $this->ringkas((string) ($data['rincian'] ?? ''));
+                $this->kirimNotifikasiKeBanyak(
+                    $this->notifikasi->userIdsByRoles(['admin', 'teknisi']),
+                    $newId,
+                    'tiket_baru',
+                    $judul,
+                    $pesan,
+                    $userId
+                );
+            }
+
+            $statusBaru = (string) ($data['status'] ?? 'Pending');
+            if (in_array($this->actorRole($userId), ['admin', 'teknisi'], true)) {
+                if ($statusBaru !== 'Pending') {
+                    $this->laporan->markFirstResponse($newId);
+                }
+                if ($statusBaru === 'Selesai') {
+                    $this->laporan->markResolved($newId);
+                }
+            }
+
             $this->conn->commit();
 
             return $newId;
@@ -211,6 +287,37 @@ class LaporanWorkflowService
                 throw new RuntimeException('Gagal menyimpan perubahan atau riwayat laporan.');
             }
 
+            if ($statusBerubah) {
+                $row = $this->laporan->getById($id);
+                if ($row) {
+                    $nomor = (string) ($row['nomor_tiket'] ?? ('#' . $id));
+                    $this->kirimNotifikasiKeBanyak(
+                        [
+                            isset($row['id_pelapor']) ? (int) $row['id_pelapor'] : 0,
+                            isset($row['id_teknisi']) ? (int) $row['id_teknisi'] : 0,
+                        ],
+                        $id,
+                        'status',
+                        'Status tiket ' . $nomor . ' diperbarui',
+                        'Status berubah dari ' . tiketStatusLabel($statusLama)
+                            . ' menjadi ' . tiketStatusLabel($statusBaru) . '.',
+                        $userId
+                    );
+                }
+            }
+
+            if (in_array($this->actorRole($userId), ['admin', 'teknisi'], true)) {
+                $this->laporan->markFirstResponse($id);
+            }
+
+            if ($statusBerubah) {
+                if ($statusBaru === 'Selesai') {
+                    $this->laporan->markResolved($id);
+                } elseif ($statusLama === 'Selesai') {
+                    $this->laporan->clearResolved($id);
+                }
+            }
+
             $this->conn->commit();
 
             return true;
@@ -232,6 +339,8 @@ class LaporanWorkflowService
                 $this->conn->rollback();
                 return false;
             }
+
+            $this->catatResponsPertama($id, $userId);
 
             if (!$this->history->recordHistory(
                 $id,
@@ -264,6 +373,8 @@ class LaporanWorkflowService
                 $this->conn->rollback();
                 return false;
             }
+
+            $this->catatResponsPertama($id, $userId);
 
             if (!$this->history->recordHistory(
                 $id,
@@ -311,6 +422,8 @@ class LaporanWorkflowService
             if (!$this->surat->simpanSurat($id, $nama, $jabatan, $nomor, $tglSurat, $keterangan)) {
                 throw new RuntimeException('Gagal menyimpan data surat kerusakan.');
             }
+
+            $this->catatResponsPertama($id, $userId);
 
             if (!$this->history->recordHistory(
                 $id,
@@ -396,6 +509,8 @@ class LaporanWorkflowService
                 throw new RuntimeException('Gagal menetapkan teknisi.');
             }
 
+            $this->catatResponsPertama($id, $userId);
+
             $detail = $namaTeknisi !== null && $namaTeknisi !== ''
                 ? 'Tiket ditugaskan kepada ' . $namaTeknisi . '.'
                 : 'Penugasan teknisi dilepas.';
@@ -408,6 +523,22 @@ class LaporanWorkflowService
                 $detail
             )) {
                 throw new RuntimeException('Gagal mencatat penugasan teknisi.');
+            }
+
+            $row = $this->laporan->getById($id);
+            if ($row) {
+                $nomor = (string) ($row['nomor_tiket'] ?? ('#' . $id));
+                $this->kirimNotifikasiKeBanyak(
+                    [
+                        $teknisiId ?? 0,
+                        isset($row['id_pelapor']) ? (int) $row['id_pelapor'] : 0,
+                    ],
+                    $id,
+                    'penugasan',
+                    'Penugasan teknisi ' . $nomor,
+                    'Tiket ' . $nomor . ': ' . $detail,
+                    $userId
+                );
             }
 
             $this->conn->commit();
@@ -429,7 +560,43 @@ class LaporanWorkflowService
             $isi = mb_substr($isi, 0, 1000);
         }
 
-        return $this->komentar->create($laporanId, $userId, $actorName, $isi);
+        $this->conn->begin_transaction();
+        try {
+            if (!$this->komentar->create($laporanId, $userId, $actorName, $isi)) {
+                $this->conn->rollback();
+                return false;
+            }
+
+            $this->catatResponsPertama($laporanId, $userId);
+
+            $row = $this->laporan->getById($laporanId);
+            if ($row) {
+                $nomor = (string) ($row['nomor_tiket'] ?? ('#' . $laporanId));
+                $recipients = [
+                    isset($row['id_pelapor']) ? (int) $row['id_pelapor'] : 0,
+                    isset($row['id_teknisi']) ? (int) $row['id_teknisi'] : 0,
+                ];
+                if (empty($row['id_teknisi'])) {
+                    $recipients = array_merge($recipients, $this->notifikasi->userIdsByRoles(['admin', 'teknisi']));
+                }
+
+                $this->kirimNotifikasiKeBanyak(
+                    $recipients,
+                    $laporanId,
+                    'komentar',
+                    'Komentar baru ' . $nomor,
+                    $actorName . ': ' . $this->ringkas($isi, 140),
+                    $userId
+                );
+            }
+
+            $this->conn->commit();
+
+            return true;
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
+        }
     }
 
     /** @return array<int, array{id:int, user_id:int|null, actor_name:string, isi:string, created_at:string}> */

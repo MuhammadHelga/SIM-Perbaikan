@@ -137,8 +137,8 @@ $filterLabel = $filterParts ? implode(' · ', $filterParts) : 'Tanpa filter tamb
                     <th>Barang</th>
                     <th>Tipe</th>
                     <th>No Seri</th>
-                    <th>Rincian Kerusakan</th>
-                    <th>Uraian Kegiatan</th>
+                    <th>Rincian Masalah / Keluhan</th>
+                    <th>Uraian / Penanganan IT</th>
                     <th>Status</th>
                     <th>Teknisi</th>
                     <th class="nowrap">Tgl Kirim/Terima</th>

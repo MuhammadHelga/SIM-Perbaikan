@@ -14,12 +14,14 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
     $routeFiles = [
         'auth',
         'dashboard',
+        'kinerja',
         'laporan',
         'ruang',
         'unit',
         'jaringan',
         'subnet',
         'user',
+        'notifikasi',
     ];
 
     foreach ($routeFiles as $routeFile) {

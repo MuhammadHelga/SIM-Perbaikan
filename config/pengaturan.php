@@ -24,3 +24,15 @@ define('SURAT_SIGNER2_ID', '2012.074.001');
 define('SERING_RUSAK_HARI', 90);
 define('SERING_RUSAK_MIN', 3);
 
+// Target SLA layanan IT (dihitung dalam jam/hari kalender 24 jam).
+define('SLA_RESPONSE_JAM', [
+    'Tinggi' => 2,
+    'Sedang' => 8,
+    'Rendah' => 24,
+]);
+define('SLA_RESOLUSI_HARI', [
+    'Tinggi' => 2,
+    'Sedang' => 5,
+    'Rendah' => 7,
+]);
+

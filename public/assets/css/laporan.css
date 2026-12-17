@@ -1400,3 +1400,12 @@ main.page-wrap {
 [data-theme='dark'] .ticket-no { color: #93c5fd; }
 [data-theme='dark'] .ticket-meta,
 [data-theme='dark'] .ticket-assignee { color: #94a3b8; }
+
+.asset-link {
+  color: #2563eb;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+[data-theme='dark'] .asset-link { color: #93c5fd; }

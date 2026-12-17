@@ -500,7 +500,7 @@ $base = BASE_URL;
                         <span><?= htmlspecialchars($row['serial_number'] ?? '-') ?></span>
                     </div>
                     <div class="extra-item" style="grid-column: 1 / -1;">
-                        <label>Rincian Kerusakan</label>
+                        <label>Rincian Masalah / Keluhan</label>
                         <span><?= htmlspecialchars($row['rincian_kerusakan'] ?? 'Kerusakan Perangkat') ?></span>
                     </div>
                     <?php if (!empty($row['keterangan_tambahan'])): ?>
