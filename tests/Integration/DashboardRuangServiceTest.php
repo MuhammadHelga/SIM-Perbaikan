@@ -143,6 +143,7 @@ final class DashboardRuangServiceTest extends DatabaseTestCase
         self::assertSame(1, $data['totalKasus']);
         self::assertSame(1, $data['unitTerdampak']);
         self::assertSame(1.0, $data['rataPerUnit']);
+        self::assertSame(round(1 / $data['jumlahRuangan'] * 100, 1), $data['persenUnitTerdampak']);
         self::assertSame(['days' => 2.0, 'count' => 1], (new \StatistikRepository($this->conn))->avgServiceDurationDays(2035));
 
         $barisKami = null;

@@ -12,6 +12,7 @@ $jumlahRuangan = (int) ($jumlahRuangan ?? 0);
 $totalKasus    = (int) ($totalKasus ?? 0);
 $unitTerdampak = (int) ($unitTerdampak ?? 0);
 $rataPerUnit   = (float) ($rataPerUnit ?? 0.0);
+$persenUnitTerdampak = (float) ($persenUnitTerdampak ?? ($jumlahRuangan > 0 ? round($unitTerdampak / $jumlahRuangan * 100, 1) : 0.0));
 
 $namaBulan = [
     1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
@@ -36,9 +37,11 @@ $cetakUrl = BASE_URL . '/ruang/cetak' . ($cetakQuery !== '' ? '?' . $cetakQuery 
 // URL export CSV rekap ruang dengan filter yang sama.
 $exportUrl = BASE_URL . '/ruang/export' . ($cetakQuery !== '' ? '?' . $cetakQuery : '');
 
-$rataNote = $unitTerdampak > 0
-    ? 'Rata-rata ' . number_format($rataPerUnit, 1, ',', '.') . ' kasus/unit (' . $unitTerdampak . ' dari ' . $jumlahRuangan . ' unit)'
-    : 'Belum ada perbaikan selesai tahun ini';
+$persenLabel = number_format($persenUnitTerdampak, 1, ',', '.');
+$rataNote = $jumlahRuangan > 0
+    ? $persenLabel . '% unit terdampak (' . $unitTerdampak . ' dari ' . $jumlahRuangan . ' unit) · Rata-rata '
+        . number_format($rataPerUnit, 1, ',', '.') . ' kasus/unit'
+    : 'Belum ada data ruangan';
 ?>
 <?php
 $pageTitle = 'SIM-Perbaikan - Rekap Ruang';
@@ -99,7 +102,15 @@ require BASE_PATH . '/components/layout/header.php';
                 <div class="card-body">
                     <span class="card-subtitle">TOTAL PERBAIKAN &amp; RATA-RATA</span>
                     <div class="card-value text-teal"><?= $totalKasus ?> <span class="text-dark">Kasus</span></div>
-                    <span class="card-footnote"><?= htmlspecialchars($rataNote) ?></span>
+                    <span class="card-footnote">
+                        <?php if ($jumlahRuangan > 0): ?>
+                            <strong><?= htmlspecialchars($persenLabel, ENT_QUOTES, 'UTF-8') ?>%</strong> unit terdampak
+                            (<?= $unitTerdampak ?>/<?= $jumlahRuangan ?> unit)
+                            &middot; Rata-rata <?= htmlspecialchars(number_format($rataPerUnit, 1, ',', '.'), ENT_QUOTES, 'UTF-8') ?> kasus/unit
+                        <?php else: ?>
+                            <?= htmlspecialchars($rataNote, ENT_QUOTES, 'UTF-8') ?>
+                        <?php endif; ?>
+                    </span>
                 </div>
                 <div class="card-icon bg-teal">
                     <span class="material-symbols-outlined">bar_chart</span>

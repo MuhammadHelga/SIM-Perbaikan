@@ -425,22 +425,22 @@ main.page-wrap {
 
 .data-table {
   width: 100%;
-  min-width: 1180px;
+  min-width: 1468px;
   border-collapse: collapse;
   font-size: 13px;
   table-layout: fixed;
 }
 
-.data-table col.col-tgl { width: 8%; }
-.data-table col.col-urusan { width: 10%; }
-.data-table col.col-barang { width: 9%; }
-.data-table col.col-tipe { width: 9%; }
-.data-table col.col-sn { width: 9%; }
-.data-table col.col-kerusakan { width: 13%; }
-.data-table col.col-uraian { width: 13%; }
-.data-table col.col-hasil { width: 7%; }
-.data-table col.col-acc { width: 100px; }
-.data-table col.col-tgl-kirim { width: 230px; }
+.data-table col.col-tgl { width: 128px; }
+.data-table col.col-urusan { width: 124px; }
+.data-table col.col-barang { width: 120px; }
+.data-table col.col-tipe { width: 84px; }
+.data-table col.col-sn { width: 108px; }
+.data-table col.col-kerusakan { width: 145px; }
+.data-table col.col-uraian { width: 145px; }
+.data-table col.col-hasil { width: 128px; }
+.data-table col.col-acc { width: 110px; }
+.data-table col.col-tgl-kirim { width: 226px; }
 .data-table col.col-aksi { width: 150px; }
 
 .data-table thead th {
@@ -456,16 +456,66 @@ main.page-wrap {
 }
 
 .col-tgl-kirim {
-  width: 230px;
+  width: 226px;
   min-width: 210px;
 }
 
-.col-tipe {
-  width: 9%;
+/* Kolom teks bebas boleh wrap agar tidak menabrak kolom sebelah. */
+.data-table tbody td.col-urusan,
+.data-table tbody td.col-barang,
+.data-table tbody td.col-tipe,
+.data-table tbody td.col-sn {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.col-hasil .badge {
+  white-space: nowrap;
 }
 
 .col-aksi {
   width: 150px;
+}
+
+/* Kolom Aksi tetap menempel di kanan saat tabel digeser horizontal. */
+.data-table thead th.col-aksi,
+.data-table tbody td.col-aksi {
+  position: sticky;
+  right: 0;
+  box-sizing: border-box;
+  padding-left: 18px;
+  box-shadow: -12px 0 18px -14px rgba(15, 23, 42, 0.32);
+}
+
+/* Fade + blur lembut di sisi kiri kolom Aksi (bukan garis kaku). */
+.data-table thead th.col-aksi::before,
+.data-table tbody td.col-aksi::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 20px;
+  pointer-events: none;
+  background: linear-gradient(to left, rgba(148, 163, 184, 0.22), rgba(148, 163, 184, 0));
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 25%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, #000 25%, transparent 100%);
+}
+
+.data-table thead th.col-aksi {
+  z-index: 4;
+  background: #e0e4ff;
+}
+
+.data-table tbody td.col-aksi {
+  z-index: 3;
+  background: #ffffff;
+}
+
+.data-table tbody tr:hover td.col-aksi {
+  background: #fafbfd;
 }
 
 .table-footer {
@@ -887,8 +937,13 @@ main.page-wrap {
 
   .data-table {
     width: 100%;
+    min-width: 0 !important;
+    table-layout: auto !important;
     border-collapse: collapse;
     font-size: 11px;
+  }
+  .data-table col {
+    width: auto !important;
   }
   .data-table th,
   .data-table td {

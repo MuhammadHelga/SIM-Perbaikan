@@ -77,6 +77,14 @@ function tiketKategoriOptions(): array
     ];
 }
 
+/** Hanya tiket kategori Hardware (perangkat fisik) yang dapat dikirim ke vendor. */
+function tiketBisaDikirimVendor(?string $kategori): bool
+{
+    $kategori = trim((string) ($kategori ?: 'Hardware'));
+
+    return $kategori === 'Hardware';
+}
+
 /** Label status tiket yang ramah pengguna (nilai DB tetap Pending/Proses/Selesai). */
 function tiketStatusLabel(string $status): string
 {

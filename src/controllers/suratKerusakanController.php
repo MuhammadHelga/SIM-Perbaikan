@@ -73,6 +73,11 @@ class suratKerusakanController
             redirect($basePath . '/laporan');
         }
 
+        if (!tiketBisaDikirimVendor($laporan['kategori'] ?? 'Hardware')) {
+            flash('error', 'Tiket non-hardware tidak dapat dikirim ke vendor.');
+            redirect($basePath . '/laporan');
+        }
+
         if ($mode === 'kirim'
             && (($laporan['kirim_status'] ?? '') !== 'belum'
                 || !in_array($laporan['status_penanganan'] ?? '', ['Pending', 'Proses'], true))) {

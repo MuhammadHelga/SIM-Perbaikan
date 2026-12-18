@@ -187,6 +187,11 @@ class LaporanKerusakan
 
     public function kirim($id, $tgl)
     {
+        $row = $this->laporan->getById($id);
+        if (!$row || !tiketBisaDikirimVendor($row['kategori'] ?? 'Hardware')) {
+            return false;
+        }
+
         return $this->laporan->kirim($id, $tgl);
     }
 

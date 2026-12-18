@@ -510,6 +510,11 @@ class laporankerusakanController
 
         switch ($action) {
             case 'kirim':
+                $row = $this->laporan->getById($id);
+                if (!$row || !tiketBisaDikirimVendor($row['kategori'] ?? 'Hardware')) {
+                    flash('error', 'Hanya tiket kategori Hardware yang dapat ditandai dikirim ke vendor.');
+                    break;
+                }
                 try {
                     $ok = $this->workflow->kirim($id, date('Y-m-d'), $userId, $actorName);
                     if (!$ok) {

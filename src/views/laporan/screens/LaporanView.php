@@ -452,8 +452,11 @@ require BASE_PATH . '/components/layout/header.php';
                                 <?php
                                     $statusPenangananKirim = $row['status_penanganan'] ?? 'Pending';
                                     $isSelesai = $statusPenangananKirim === 'Selesai';
+                                    $bisaDikirimVendor = tiketBisaDikirimVendor($row['kategori'] ?? 'Hardware');
                                 ?>
-                                <?php if ($isPelapor): ?>
+                                <?php if (!$bisaDikirimVendor): ?>
+                                    <span class="acc-none" title="Pengiriman ke vendor hanya untuk tiket kategori Hardware">—</span>
+                                <?php elseif ($isPelapor): ?>
                                     <span class="acc-none">—</span>
                                 <?php elseif ($isKabag): ?>
                                     <?php if ($row['kirim_status'] === 'belum'): ?>

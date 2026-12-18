@@ -304,6 +304,21 @@ html.theme-transition .alokasi-card {
   background: var(--surface-2);
 }
 
+/* Kolom Aksi sticky: ikut warna gelap, jangan tertutup aturan terang laporan.css */
+[data-theme='dark'] .data-table thead th.col-aksi {
+  background: var(--surface-2);
+  box-shadow: -12px 0 18px -14px rgba(0, 0, 0, 0.75);
+}
+
+[data-theme='dark'] .data-table tbody td.col-aksi {
+  background: var(--surface);
+  box-shadow: -12px 0 18px -14px rgba(0, 0, 0, 0.75);
+}
+
+[data-theme='dark'] .data-table tbody tr:hover td.col-aksi {
+  background: var(--surface-2);
+}
+
 [data-theme='dark'] .row-total {
   background-color: var(--surface);
   color: #e2e8f0;

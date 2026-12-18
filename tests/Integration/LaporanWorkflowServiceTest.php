@@ -53,6 +53,7 @@ final class LaporanWorkflowServiceTest extends DatabaseTestCase
             'id_user' => null,
             'jenis_poli' => '',
             'id_aset' => $this->asetId,
+            'kategori' => 'Hardware',
         ], $overrides);
 
         $id = $this->laporanRepo->create(
@@ -68,7 +69,8 @@ final class LaporanWorkflowServiceTest extends DatabaseTestCase
             $data['prioritas'],
             $data['id_user'],
             $data['tipe_barang'],
-            $data['id_aset']
+            $data['id_aset'],
+            $data['kategori']
         );
         self::assertIsInt($id);
         $this->suratRepo->ensureSurat($id);
@@ -211,6 +213,21 @@ final class LaporanWorkflowServiceTest extends DatabaseTestCase
 
         self::assertFalse($this->workflow->terima($id, '2026-03-06', $userId, 'Teknisi Workflow'));
         self::assertCount(2, $this->historyRepo->getHistory($id));
+    }
+
+    public function testKirimRejectsNonHardwareTicket(): void
+    {
+        $idNonHardware = $this->laporanDasar(['kategori' => 'Aplikasi / SIMRS']);
+        self::assertFalse($this->workflow->kirim($idNonHardware, '2026-03-02', null, 'Sistem'));
+        self::assertSame('belum', $this->fetchLaporan($idNonHardware)['kirim_status']);
+
+        $idJaringan = $this->laporanDasar(['kategori' => 'Jaringan']);
+        self::assertFalse($this->workflow->kirim($idJaringan, '2026-03-02', null, 'Sistem'));
+        self::assertSame('belum', $this->fetchLaporan($idJaringan)['kirim_status']);
+
+        $idHardware = $this->laporanDasar(['kategori' => 'Hardware']);
+        self::assertTrue($this->workflow->kirim($idHardware, '2026-03-02', null, 'Sistem'));
+        self::assertSame('dikirim', $this->fetchLaporan($idHardware)['kirim_status']);
     }
 
     public function testProsesSuratKirimRollsBackWhenAlreadySent(): void

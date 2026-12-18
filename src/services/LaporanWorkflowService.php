@@ -333,6 +333,11 @@ class LaporanWorkflowService
      */
     public function kirim(int $id, string $tanggal, ?int $userId, string $actorName): bool
     {
+        $laporan = $this->laporan->getById($id);
+        if (!$laporan || !tiketBisaDikirimVendor($laporan['kategori'] ?? 'Hardware')) {
+            return false;
+        }
+
         $this->conn->begin_transaction();
         try {
             if (!$this->laporan->kirim($id, $tanggal)) {
@@ -417,6 +422,11 @@ class LaporanWorkflowService
         string $actorName,
         ?string $tanggalKirim = null
     ): bool {
+        $laporan = $this->laporan->getById($id);
+        if ($kirim && (!$laporan || !tiketBisaDikirimVendor($laporan['kategori'] ?? 'Hardware'))) {
+            throw new RuntimeException('Tiket non-hardware tidak dapat dikirim ke vendor.');
+        }
+
         $this->conn->begin_transaction();
         try {
             if (!$this->surat->simpanSurat($id, $nama, $jabatan, $nomor, $tglSurat, $keterangan)) {

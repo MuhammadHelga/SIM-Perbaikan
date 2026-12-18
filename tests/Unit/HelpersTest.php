@@ -82,6 +82,17 @@ final class HelpersTest extends TestCase
         self::assertSame('Asia/Jakarta', date_default_timezone_get());
     }
 
+    public function testTiketBisaDikirimVendorHanyaUntukHardware(): void
+    {
+        self::assertTrue(tiketBisaDikirimVendor('Hardware'));
+        self::assertTrue(tiketBisaDikirimVendor(''));
+        self::assertTrue(tiketBisaDikirimVendor(null));
+        self::assertFalse(tiketBisaDikirimVendor('Jaringan'));
+        self::assertFalse(tiketBisaDikirimVendor('Aplikasi / SIMRS'));
+        self::assertFalse(tiketBisaDikirimVendor('Akun & Akses'));
+        self::assertFalse(tiketBisaDikirimVendor('Lainnya'));
+    }
+
     public function testAssetUrlAddsCacheBusterForExistingFile(): void
     {
         $url = assetUrl('/css/theme.css');

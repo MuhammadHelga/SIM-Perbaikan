@@ -30,10 +30,8 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
         $totalKasus    = $ruangData['totalKasus'];
         $unitTerdampak = $ruangData['unitTerdampak'];
         $rataPerUnit   = $ruangData['rataPerUnit'];
+        $persenUnitTerdampak = $ruangData['persenUnitTerdampak'];
         $jumlahRuangan = $ruangData['jumlahRuangan'];
-        $totalKasus    = $ruangData['totalKasus'];
-        $unitTerdampak = $ruangData['unitTerdampak'];
-        $rataPerUnit   = $ruangData['rataPerUnit'];
 
         require __DIR__ . '/../views/ruang/screens/RuangView.php';
     });
@@ -65,6 +63,7 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
         $totalKasus    = $ruangData['totalKasus'];
         $unitTerdampak = $ruangData['unitTerdampak'];
         $rataPerUnit   = $ruangData['rataPerUnit'];
+        $persenUnitTerdampak = $ruangData['persenUnitTerdampak'];
 
         require __DIR__ . '/../views/ruang/screens/RuangCetakView.php';
     });

@@ -49,6 +49,9 @@ class RuangService
             }
         }
         $rataPerUnit = $unitTerdampak > 0 ? round($totalKasus / $unitTerdampak, 1) : 0.0;
+        $persenUnitTerdampak = $jumlahRuangan > 0
+            ? round($unitTerdampak / $jumlahRuangan * 100, 1)
+            : 0.0;
 
         $totalPerBulanTahun = array_fill(1, 12, 0);
         foreach ($rows as $row) {
@@ -112,6 +115,7 @@ class RuangService
             'totalKasus'    => $totalKasus,
             'unitTerdampak' => $unitTerdampak,
             'rataPerUnit'   => $rataPerUnit,
+            'persenUnitTerdampak' => $persenUnitTerdampak,
         ];
     }
 }
