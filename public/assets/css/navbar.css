@@ -705,15 +705,22 @@ body.nav-open .nav-backdrop {
 /* ===================== Mobile (off-canvas) ===================== */
 @media (max-width: 992px) {
   body {
-    padding-left: 0;
+    padding-left: 0 !important;
+    padding-top: 62px !important;
   }
 
   .nav-toggle {
     display: inline-flex;
+    top: 10px;
+    left: 12px;
+    border: 1px solid var(--border, #e2e8f0);
   }
 
   .app-navbar {
     width: 260px;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
     transform: translateX(-100%);
     box-shadow: 0 0 24px rgba(0, 0, 0, 0.28);
   }
@@ -757,10 +764,20 @@ body.nav-open .nav-backdrop {
 @media print {
   body {
     padding-left: 0 !important;
+    padding-top: 0 !important;
   }
   .nav-toggle,
   .nav-backdrop {
     display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .flash {
+    top: 62px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
   }
 }
 

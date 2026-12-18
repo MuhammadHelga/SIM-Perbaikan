@@ -496,6 +496,12 @@
 
 /* ===== Responsif ===== */
 @media (max-width: 640px) {
+    #modal-form-laporan.modal-overlay {
+        padding: 12px;
+    }
+    #modal-form-laporan .form-card {
+        max-height: calc(100dvh - 24px);
+    }
     .form-card {
         max-width: 100%;
     }
@@ -514,6 +520,21 @@
     #modal-form-laporan .form-actions {
         margin: 12px -18px 0;
         padding: 12px 18px;
+    }
+    .form-actions {
+        flex-wrap: wrap;
+    }
+    .form-actions .btn,
+    .form-actions .btn-simpan {
+        flex: 1;
+        justify-content: center;
+    }
+    .laporan-comment-form {
+        flex-direction: column;
+    }
+    .laporan-comment-form .btn-simpan {
+        width: 100%;
+        justify-content: center;
     }
 }
 

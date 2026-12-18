@@ -165,6 +165,21 @@ require BASE_PATH . '/components/layout/header.php';
                     <canvas id="yearlyTrendChart"></canvas>
                 </div>
             </div>
+
+            <div class="chart-card chart-card--wide">
+                <div class="chart-header">
+                    <div class="flex-between">
+                        <h3>Laporan Pengiriman Perangkat ke Vendor</h3>
+                        <span class="text-muted">Tahun <?= (int) $dashboard['tahun'] ?></span>
+                    </div>
+                    <p>Rekap bulanan perangkat yang dikirim ke vendor berdasarkan kategori perangkat (Hardware, Printer, Scanner, CCTV)</p>
+                </div>
+                <?php
+                    $vendorTahun = (int) $dashboard['tahun'];
+                    $kirimVendor = $dashboard['kirimVendor'] ?? [];
+                    require __DIR__ . '/../partials/KirimVendorTable.php';
+                ?>
+            </div>
         </div>
     </main>
 

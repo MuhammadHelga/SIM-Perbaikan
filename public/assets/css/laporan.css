@@ -925,18 +925,52 @@ main.page-wrap {
   .filter-actions {
     margin-left: 0;
     width: 100%;
+    flex-wrap: wrap;
   }
   .filter-actions .btn {
     flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 992px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  main.page-wrap {
+    overflow: visible;
+    padding: 16px;
+    flex: none;
+  }
+  .table-card {
+    flex: none;
+  }
+  .table-scroll {
+    max-height: 62vh;
   }
 }
 
 @media (max-width: 768px) {
-  .page-wrap {
+  .page-head {
     padding: 16px;
+    gap: 14px;
   }
   .stat-row {
+    display: grid;
     grid-template-columns: 1fr;
+    width: 100%;
+    gap: 10px;
+  }
+  .stat-box {
+    min-width: 0;
+    width: 100%;
+  }
+  .filter-card {
+    padding: 14px;
   }
   .filter-field {
     min-width: 0;
@@ -945,8 +979,27 @@ main.page-wrap {
   .filter-field--grow {
     min-width: 0;
   }
+  .month-picker__panel {
+    width: 100%;
+    min-width: 240px;
+  }
   .page-title {
-    font-size: 1.5rem;
+    font-size: 1.4rem;
+  }
+  .table-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+  .table-footer__info {
+    flex-wrap: wrap;
+  }
+  .pager {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
   }
 }
 
@@ -956,6 +1009,8 @@ main.page-wrap {
   }
   .filter-actions .btn {
     width: 100%;
+    flex: 1 1 100%;
+    justify-content: center;
   }
 }
 
@@ -1350,8 +1405,32 @@ main.page-wrap {
     flex-direction: column;
     align-items: flex-start;
   }
+  .surat-ttd-preview canvas {
+    width: 180px;
+    height: 180px;
+    max-width: 100%;
+  }
+  .surat-modal-header {
+    padding: 16px;
+    gap: 10px;
+  }
+  .surat-modal-body {
+    padding: 16px;
+  }
+  .surat-modal-footer {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+  .surat-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .surat-paper-wrapper {
+    padding: 8px;
+  }
   #modal-surat-kerusakan .surat-modal-card {
     border-radius: 12px;
+    max-width: 100%;
   }
 }
 

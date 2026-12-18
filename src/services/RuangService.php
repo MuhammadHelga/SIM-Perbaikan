@@ -36,14 +36,19 @@ class RuangService
 
         // --- Kartu ringkasan (dari data tahun tsb, tanpa filter pencarian) ---
         $topUnit = null;
+        $totalKasus = 0;
+        $unitTerdampak = 0;
         foreach ($rows as $row) {
+            $totalKasus += $row['total'];
             if ($row['total'] <= 0) {
                 continue;
             }
+            $unitTerdampak++;
             if ($topUnit === null || $row['total'] > $topUnit['total']) {
                 $topUnit = ['nama' => $row['nama'], 'total' => $row['total']];
             }
         }
+        $rataPerUnit = $unitTerdampak > 0 ? round($totalKasus / $unitTerdampak, 1) : 0.0;
 
         $totalPerBulanTahun = array_fill(1, 12, 0);
         foreach ($rows as $row) {
@@ -104,7 +109,9 @@ class RuangService
             'peakMonths'    => $peakMonths,
             'peakTotal'     => $peakTotal,
             'jumlahRuangan' => $jumlahRuangan,
-            'kecepatanServis' => $this->statistik->avgServiceDurationDays($tahun),
+            'totalKasus'    => $totalKasus,
+            'unitTerdampak' => $unitTerdampak,
+            'rataPerUnit'   => $rataPerUnit,
         ];
     }
 }

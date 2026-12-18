@@ -460,7 +460,20 @@
 
 @media (max-width: 720px) {
     .kinerja-page {
-        padding: 18px 16px 36px;
+        padding: 16px 14px 32px;
+    }
+    .kinerja-head h1 {
+        font-size: 1.35rem;
+    }
+    .kinerja-filter {
+        width: 100%;
+    }
+    .kinerja-filter select {
+        flex: 1;
+        min-width: 0;
+    }
+    .kinerja-card {
+        padding: 14px;
     }
     .kinerja-sla-grid {
         grid-template-columns: 1fr;
@@ -475,5 +488,11 @@
     .kinerja-chart-wrap,
     .kinerja-chart-wrap--doughnut {
         height: 250px;
+    }
+}
+
+@media (max-width: 480px) {
+    .kinerja-kpi-grid {
+        grid-template-columns: 1fr;
     }
 }

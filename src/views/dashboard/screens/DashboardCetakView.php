@@ -174,6 +174,25 @@ $trendLabel = $trendYears
             html, body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
 
+        .vendor-report-wrap { overflow-x: auto; margin-top: 8px; }
+        .vendor-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .vendor-table th, .vendor-table td { border: 1px solid #334155; padding: 5px 8px; text-align: center; }
+        .vendor-table__banner th { background: #fff200 !important; color: #111 !important; font-size: 12px; font-weight: 800; padding: 6px 10px; }
+        .vendor-table__head th, .vendor-table__subhead th { background: #7c5814 !important; color: #fff !important; font-weight: 700; }
+        .vendor-cell-bulan { text-align: left !important; font-weight: 700; }
+        .vendor-table tbody tr:not(.vendor-row--rank1):not(.vendor-row--rank2):not(.vendor-row--rank3) td { background: #fff; color: #111; }
+        .vendor-table tbody tr:not(.vendor-row--rank1):not(.vendor-row--rank2):not(.vendor-row--rank3) td.vendor-cell-summary { background: #fef9c3; font-weight: 600; }
+        .vendor-row--rank1 td { background: #ff0000 !important; color: #fff !important; font-weight: 700; }
+        .vendor-row--rank2 td { background: #ffb000 !important; color: #111 !important; font-weight: 700; }
+        .vendor-row--rank3 td { background: #0000ff !important; color: #fff !important; font-weight: 700; }
+        .vendor-table__foot td { background: #fef9c3 !important; color: #111 !important; font-weight: 800; }
+        .vendor-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; font-size: 10px; color: #475569; }
+        .vendor-legend__item { display: inline-flex; align-items: center; gap: 5px; }
+        .vendor-legend__swatch { width: 12px; height: 12px; border: 1px solid #334155; display: inline-block; }
+        .vendor-legend__swatch--1 { background: #ff0000; }
+        .vendor-legend__swatch--2 { background: #ffb000; }
+        .vendor-legend__swatch--3 { background: #0000ff; }
+
         @media screen and (max-width: 1024px) {
             .charts-grid { grid-template-columns: 1fr; }
             .kpi-grid { grid-template-columns: repeat(2, 1fr); }
@@ -350,6 +369,15 @@ $trendLabel = $trendYears
                     </tfoot>
                 <?php endif; ?>
             </table>
+        </div>
+
+        <div class="block block--new-page">
+            <h3 class="block__title">Laporan Pengiriman Perangkat ke Vendor &mdash; Tahun <?= (int) $dashboard['tahun'] ?></h3>
+            <?php
+                $vendorTahun = (int) $dashboard['tahun'];
+                $kirimVendor = $dashboard['kirimVendor'] ?? [];
+                require __DIR__ . '/../partials/KirimVendorTable.php';
+            ?>
         </div>
     </div>
 

@@ -17,6 +17,8 @@ $totalPerBulan = $totalPerBulan ?? array_fill(1, 12, 0);
 $topUnit       = $topUnit ?? null;
 $peakMonths    = $peakMonths ?? [];
 $peakTotal     = (int) ($peakTotal ?? 0);
+$totalKasus    = (int) ($totalKasus ?? 0);
+$rataPerUnit   = (float) ($rataPerUnit ?? 0.0);
 $tahun         = (int) ($tahun ?? date('Y'));
 $q             = $q ?? '';
 $sort          = $sort ?? 'desc';
@@ -112,6 +114,7 @@ $sortLabel   = $sort === 'asc' ? 'Total Terendah' : 'Total Tertinggi';
             <div class="meta">
                 <span><strong>Ruang Terbanyak:</strong> <?= htmlspecialchars($topUnitNama) ?> (<?= (int) ($topUnit['total'] ?? 0) ?>)</span>
                 <span><strong>Bulan Puncak:</strong> <?= htmlspecialchars($peakLabel) ?> (<?= $peakTotal ?>)</span>
+                <span><strong>Total Perbaikan:</strong> <?= $totalKasus ?> (Rata-rata <?= number_format($rataPerUnit, 1, ',', '.') ?>/unit)</span>
                 <span><strong>Jumlah Ruangan:</strong> <?= count($rows) ?></span>
             </div>
         </div>

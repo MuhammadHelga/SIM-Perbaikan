@@ -169,7 +169,17 @@ html.theme-transition .alokasi-card {
 }
 
 [data-theme='dark'] .nav-toggle {
+  background: var(--surface);
   color: #7fb0ff;
+  border-color: var(--border);
+}
+
+[data-theme='dark'] .vendor-legend {
+  color: var(--muted);
+}
+
+[data-theme='dark'] .vendor-report-wrap {
+  border-color: var(--border);
 }
 
 /* Tombol toggle tema */

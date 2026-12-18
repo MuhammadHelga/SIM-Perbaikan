@@ -297,7 +297,10 @@ class StatistikRepository
     {
         $years = [];
         $res = $this->conn->query(
-            "SELECT DISTINCT YEAR(tanggal) AS th FROM laporan_kerusakan ORDER BY th DESC"
+            "SELECT DISTINCT YEAR(tanggal) AS th FROM laporan_kerusakan
+             UNION
+             SELECT DISTINCT YEAR(tgl_kirim) AS th FROM laporan_kerusakan WHERE tgl_kirim IS NOT NULL
+             ORDER BY th DESC"
         );
         while ($row = $res->fetch_assoc()) {
             $years[] = (int) $row['th'];
@@ -359,6 +362,106 @@ class StatistikRepository
         return [
             'days'  => $avg === null ? null : (float) $avg,
             'count' => (int) ($row['n'] ?? 0),
+        ];
+    }
+
+    /**
+     * Rekap bulanan pengiriman perangkat ke vendor per kategori
+     * (Hardware, Printer, Scanner, CCTV) beserta total, persentase, dan peringkat 1-3.
+     *
+     * @return array{
+     *     rows: array<int, array{bulan:int, nama:string, hardware:int, printer:int, scanner:int, cctv:int, total:int, persen:float, rank:int}>,
+     *     totals: array{hardware:int, printer:int, scanner:int, cctv:int, total:int}
+     * }
+     */
+    public function monthlyKirimVendor(int $tahun): array
+    {
+        $namaBulan = [
+            1 => 'JANUARI', 2 => 'FEBRUARI', 3 => 'MARET', 4 => 'APRIL',
+            5 => 'MEI', 6 => 'JUNI', 7 => 'JULI', 8 => 'AGUSTUS',
+            9 => 'SEPTEMBER', 10 => 'OKTOBER', 11 => 'NOVEMBER', 12 => 'DESEMBER',
+        ];
+
+        $buckets = [];
+        for ($b = 1; $b <= 12; $b++) {
+            $buckets[$b] = [
+                'bulan'    => $b,
+                'nama'     => $namaBulan[$b],
+                'hardware' => 0,
+                'printer'  => 0,
+                'scanner'  => 0,
+                'cctv'     => 0,
+                'total'    => 0,
+                'persen'   => 0.0,
+                'rank'     => 0,
+            ];
+        }
+
+        $start = sprintf('%04d-01-01', $tahun);
+        $end   = sprintf('%04d-01-01', $tahun + 1);
+
+        $stmt = $this->conn->prepare(
+            "SELECT MONTH(COALESCE(lk.tgl_kirim, lk.tanggal)) AS bulan,
+                    LOWER(TRIM(COALESCE(b.nama_barang, ''))) AS nama_barang,
+                    COUNT(*) AS jumlah
+             FROM laporan_kerusakan lk
+             LEFT JOIN barang b ON lk.id_barang = b.id
+             WHERE (lk.kirim_status IN ('dikirim', 'diterima') OR lk.tgl_kirim IS NOT NULL)
+               AND COALESCE(lk.tgl_kirim, lk.tanggal) >= ?
+               AND COALESCE(lk.tgl_kirim, lk.tanggal) < ?
+             GROUP BY MONTH(COALESCE(lk.tgl_kirim, lk.tanggal)), LOWER(TRIM(COALESCE(b.nama_barang, '')))"
+        );
+        $stmt->bind_param('ss', $start, $end);
+        $stmt->execute();
+        $res = $stmt->get_result();
+
+        $totals = ['hardware' => 0, 'printer' => 0, 'scanner' => 0, 'cctv' => 0, 'total' => 0];
+
+        while ($row = $res->fetch_assoc()) {
+            $bulan = (int) $row['bulan'];
+            if ($bulan < 1 || $bulan > 12) {
+                continue;
+            }
+            $jumlah = (int) $row['jumlah'];
+            $nama = (string) $row['nama_barang'];
+
+            $kolom = match (true) {
+                str_contains($nama, 'printer') => 'printer',
+                str_contains($nama, 'scanner') => 'scanner',
+                str_contains($nama, 'cctv')    => 'cctv',
+                default                        => 'hardware',
+            };
+
+            $buckets[$bulan][$kolom] += $jumlah;
+            $buckets[$bulan]['total'] += $jumlah;
+            $totals[$kolom] += $jumlah;
+            $totals['total'] += $jumlah;
+        }
+
+        $distinctTotals = [];
+        foreach ($buckets as $item) {
+            if ($item['total'] > 0) {
+                $distinctTotals[] = $item['total'];
+            }
+        }
+        $distinctTotals = array_values(array_unique($distinctTotals));
+        rsort($distinctTotals);
+
+        $grandTotal = $totals['total'];
+        foreach ($buckets as &$item) {
+            $item['persen'] = $grandTotal > 0 ? ($item['total'] / $grandTotal * 100.0) : 0.0;
+            if ($item['total'] > 0) {
+                $rankIndex = array_search($item['total'], $distinctTotals, true);
+                if ($rankIndex !== false && $rankIndex < 3) {
+                    $item['rank'] = $rankIndex + 1;
+                }
+            }
+        }
+        unset($item);
+
+        return [
+            'rows'   => array_values($buckets),
+            'totals' => $totals,
         ];
     }
 }

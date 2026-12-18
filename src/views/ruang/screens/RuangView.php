@@ -8,8 +8,10 @@ $totalPerBulan = $totalPerBulan ?? array_fill(1, 12, 0);
 $topUnit       = $topUnit ?? null;
 $peakMonths    = $peakMonths ?? [];
 $peakTotal     = $peakTotal ?? 0;
-$kecepatanServis = $kecepatanServis ?? ['days' => null, 'count' => 0];
-$jumlahRuangan = $jumlahRuangan ?? 0;
+$jumlahRuangan = (int) ($jumlahRuangan ?? 0);
+$totalKasus    = (int) ($totalKasus ?? 0);
+$unitTerdampak = (int) ($unitTerdampak ?? 0);
+$rataPerUnit   = (float) ($rataPerUnit ?? 0.0);
 
 $namaBulan = [
     1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
@@ -34,14 +36,9 @@ $cetakUrl = BASE_URL . '/ruang/cetak' . ($cetakQuery !== '' ? '?' . $cetakQuery 
 // URL export CSV rekap ruang dengan filter yang sama.
 $exportUrl = BASE_URL . '/ruang/export' . ($cetakQuery !== '' ? '?' . $cetakQuery : '');
 
-$kecepatanDays  = $kecepatanServis['days'];
-$kecepatanCount = (int) ($kecepatanServis['count'] ?? 0);
-$kecepatanLabel = $kecepatanDays !== null
-    ? number_format((float) $kecepatanDays, 1, ',', '.') . ' Hari'
-    : '—';
-$kecepatanNote  = $kecepatanCount > 0
-    ? 'Rata-rata dari ' . $kecepatanCount . ' laporan selesai'
-    : 'Belum ada data';
+$rataNote = $unitTerdampak > 0
+    ? 'Rata-rata ' . number_format($rataPerUnit, 1, ',', '.') . ' kasus/unit (' . $unitTerdampak . ' dari ' . $jumlahRuangan . ' unit)'
+    : 'Belum ada perbaikan selesai tahun ini';
 ?>
 <?php
 $pageTitle = 'SIM-Perbaikan - Rekap Ruang';
@@ -100,12 +97,12 @@ require BASE_PATH . '/components/layout/header.php';
 
             <div class="card border-teal">
                 <div class="card-body">
-                    <span class="card-subtitle">TINGKAT KECEPATAN SERVIS</span>
-                    <div class="card-value text-teal"><?= htmlspecialchars($kecepatanLabel) ?></div>
-                    <span class="card-footnote"><?= htmlspecialchars($kecepatanNote) ?></span>
+                    <span class="card-subtitle">TOTAL PERBAIKAN &amp; RATA-RATA</span>
+                    <div class="card-value text-teal"><?= $totalKasus ?> <span class="text-dark">Kasus</span></div>
+                    <span class="card-footnote"><?= htmlspecialchars($rataNote) ?></span>
                 </div>
                 <div class="card-icon bg-teal">
-                    <span class="material-symbols-outlined">bolt</span>
+                    <span class="material-symbols-outlined">bar_chart</span>
                 </div>
             </div>
         </div>

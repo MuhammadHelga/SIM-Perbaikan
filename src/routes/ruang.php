@@ -27,8 +27,13 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
         $topUnit       = $ruangData['topUnit'];
         $peakMonths    = $ruangData['peakMonths'];
         $peakTotal     = $ruangData['peakTotal'];
+        $totalKasus    = $ruangData['totalKasus'];
+        $unitTerdampak = $ruangData['unitTerdampak'];
+        $rataPerUnit   = $ruangData['rataPerUnit'];
         $jumlahRuangan = $ruangData['jumlahRuangan'];
-        $kecepatanServis = $ruangData['kecepatanServis'];
+        $totalKasus    = $ruangData['totalKasus'];
+        $unitTerdampak = $ruangData['unitTerdampak'];
+        $rataPerUnit   = $ruangData['rataPerUnit'];
 
         require __DIR__ . '/../views/ruang/screens/RuangView.php';
     });
@@ -57,6 +62,9 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
         $topUnit       = $ruangData['topUnit'];
         $peakMonths    = $ruangData['peakMonths'];
         $peakTotal     = $ruangData['peakTotal'];
+        $totalKasus    = $ruangData['totalKasus'];
+        $unitTerdampak = $ruangData['unitTerdampak'];
+        $rataPerUnit   = $ruangData['rataPerUnit'];
 
         require __DIR__ . '/../views/ruang/screens/RuangCetakView.php';
     });

@@ -50,6 +50,7 @@ class DashboardService
             'byBarang'        => $this->statistik->countByBarang($tahun, null),
             'monthlyByBarang' => $this->statistik->monthlyByBarang($tahun),
             'byBarangPerTahun' => $this->statistik->countByBarangPerTahun($tahunNaik),
+            'kirimVendor'     => $this->statistik->monthlyKirimVendor($tahun),
         ];
     }
 }

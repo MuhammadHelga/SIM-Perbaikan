@@ -64,6 +64,10 @@ body {
 .border-teal { border: 1.5px solid #0f766e; }
 .border-purple { border: 1.5px solid #7c3aed; }
 
+.card-body {
+    min-width: 0;
+}
+
 .card-subtitle {
     font-size: 0.85rem;
     font-weight: 700;
@@ -189,7 +193,7 @@ body {
     min-height: 0;
     max-height: 46vh;
     overflow-y: auto;
-    overflow-x: hidden;
+    overflow-x: auto;
 }
 
 .table-card--full .table-responsive {
@@ -336,13 +340,50 @@ body {
     }
 }
 
+@media (max-width: 992px) {
+    html,
+    body {
+        height: auto;
+        min-height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+    .container {
+        overflow: visible;
+        padding: 16px;
+        gap: 16px;
+    }
+}
+
 @media (max-width: 720px) {
     .cards-grid {
         grid-template-columns: 1fr;
     }
     .container {
-        padding: 16px;
+        padding: 14px 12px;
         gap: 16px;
+    }
+    .page-title h1 {
+        font-size: 1.25rem;
+    }
+    .table-card {
+        padding: 14px;
+    }
+    .table-header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .table-header__actions {
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .table-card .data-table {
+        min-width: 520px;
+    }
+    .table-card--full .data-table {
+        min-width: 680px;
     }
     .table-responsive {
         max-height: 50vh;

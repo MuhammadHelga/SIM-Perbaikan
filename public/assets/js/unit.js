@@ -30,6 +30,9 @@ function initUnitTableSync(scrollId, headId) {
         const gutter = scroll.offsetWidth - scroll.clientWidth;
         headWrap.style.paddingRight = gutter > 0 ? gutter + 'px' : '';
     }
+    scroll.addEventListener('scroll', function () {
+        headWrap.scrollLeft = scroll.scrollLeft;
+    });
     syncPadding();
     window.addEventListener('resize', syncPadding);
     if (window.ResizeObserver) {
