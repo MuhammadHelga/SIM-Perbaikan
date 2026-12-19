@@ -44,6 +44,27 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
         (new laporankerusakanController($conn))->tetapkanTeknisi((int) $params['id'], $basePath);
     });
 
+    // Aksi workflow status tiket & prioritas (khusus admin/teknisi; POST + CSRF di controller).
+    $router->any('/laporan/proses/{id:\d+}', function (array $params) use ($conn, $basePath) {
+        requireRole($basePath, ['admin', 'teknisi']);
+        (new laporankerusakanController($conn))->mulaiProses((int) $params['id'], $basePath);
+    });
+
+    $router->any('/laporan/selesai/{id:\d+}', function (array $params) use ($conn, $basePath) {
+        requireRole($basePath, ['admin', 'teknisi']);
+        (new laporankerusakanController($conn))->selesaikan((int) $params['id'], $basePath);
+    });
+
+    $router->any('/laporan/buka/{id:\d+}', function (array $params) use ($conn, $basePath) {
+        requireRole($basePath, ['admin', 'teknisi']);
+        (new laporankerusakanController($conn))->bukaKembali((int) $params['id'], $basePath);
+    });
+
+    $router->any('/laporan/prioritas/{id:\d+}', function (array $params) use ($conn, $basePath) {
+        requireRole($basePath, ['admin', 'teknisi']);
+        (new laporankerusakanController($conn))->ubahPrioritas((int) $params['id'], $basePath);
+    });
+
     // Aksi dinamis (wajib POST + CSRF): /laporan/kirim/{id}, /laporan/terima/{id}, /laporan/hapus/{id}
     // Kabag tidak boleh mengubah laporan (khusus lihat + ACC surat).
     $router->any('/laporan/{action:kirim|terima|hapus}/{id:\d+}', function (array $params) use ($conn, $basePath) {

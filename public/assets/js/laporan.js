@@ -47,13 +47,22 @@ document.addEventListener('DOMContentLoaded', function () {
     initCustomSelect('no_seri');
     initCustomSelect('jenis_poli', { searchable: false });
     initCustomSelect('kategori', { searchable: false });
-    initCustomSelect('status', { searchable: false });
-    initCustomSelect('prioritas', { searchable: false });
 
     const btnSimpanTeknisi = document.getElementById('btnSimpanTeknisi');
     if (btnSimpanTeknisi) btnSimpanTeknisi.addEventListener('click', simpanPenugasanTeknisi);
     const btnKirimKomentar = document.getElementById('btnKirimKomentar');
     if (btnKirimKomentar) btnKirimKomentar.addEventListener('click', kirimKomentar);
+    const btnSimpanPrioritas = document.getElementById('btnSimpanPrioritas');
+    if (btnSimpanPrioritas) btnSimpanPrioritas.addEventListener('click', simpanPrioritasTiket);
+    const btnMulaiProses = document.getElementById('btnMulaiProses');
+    if (btnMulaiProses) btnMulaiProses.addEventListener('click', function () {
+        const id = currentReportId();
+        if (id) postAction((window.BASE_URL || '') + '/laporan/proses/' + id);
+    });
+    const btnTandaiSelesai = document.getElementById('btnTandaiSelesai');
+    if (btnTandaiSelesai) btnTandaiSelesai.addEventListener('click', selesaikanTiket);
+    const btnBukaKembali = document.getElementById('btnBukaKembali');
+    if (btnBukaKembali) btnBukaKembali.addEventListener('click', bukaKembaliTiket);
 
     initMonthPicker();
     initTableScrollSync();
@@ -100,8 +109,6 @@ function openTambahModal() {
     document.getElementById('form-laporan-id').value = '';
     document.getElementById('waktu_kejadian').value = getCurrentLocalDateTime();
     setRecordedAt(null);
-    document.getElementById('status').value = 'Pending';
-    document.getElementById('prioritas').value = 'Sedang';
     const kategori = document.getElementById('kategori');
     if (kategori) kategori.value = 'Hardware';
     form.action = (window.BASE_URL || '') + '/laporan/simpan';
@@ -148,6 +155,11 @@ function openDetailModal(id) {
     if (teknisiSelect) {
         teknisiSelect.value = row.id_teknisi ? String(row.id_teknisi) : '';
     }
+    const prioritasSelect = document.getElementById('laporanPrioritasSelect');
+    if (prioritasSelect) {
+        prioritasSelect.value = row.prioritas || 'Sedang';
+    }
+    updateTicketActionButtons(row);
 
     openModal('modal-form-laporan');
     loadLaporanHistory(id);
@@ -333,8 +345,66 @@ async function kirimKomentar() {
     }
 }
 
+function currentReportId() {
+    return Number(document.getElementById('form-laporan-id').value || 0);
+}
+
+function updateTicketActionButtons(row) {
+    const status = row.status_penanganan || 'Pending';
+    const labels = { Pending: 'Baru', Proses: 'Dikerjakan', Selesai: 'Selesai' };
+    const btnMulai = document.getElementById('btnMulaiProses');
+    const btnSelesai = document.getElementById('btnTandaiSelesai');
+    const btnBuka = document.getElementById('btnBukaKembali');
+    const hint = document.getElementById('laporanStatusHint');
+
+    if (btnMulai) btnMulai.hidden = status !== 'Pending';
+    if (btnSelesai) btnSelesai.hidden = status === 'Selesai';
+    if (btnBuka) btnBuka.hidden = status !== 'Selesai';
+    if (hint) hint.textContent = 'Status saat ini: ' + (labels[status] || status) + '.';
+}
+
+function selesaikanTiket() {
+    const id = currentReportId();
+    if (!id) return;
+    openConfirmModal({
+        icon: 'task_alt',
+        title: 'Tandai Selesai',
+        text: 'Tandai tiket #' + id + ' sebagai selesai? Status akan berubah menjadi Selesai dan waktu penyelesaian dicatat.',
+        confirmLabel: 'Ya, Selesaikan',
+        variant: 'green',
+        onConfirm: function () {
+            postAction((window.BASE_URL || '') + '/laporan/selesai/' + id);
+        }
+    });
+}
+
+function bukaKembaliTiket() {
+    const id = currentReportId();
+    if (!id) return;
+    openConfirmModal({
+        icon: 'restart_alt',
+        title: 'Buka Kembali Tiket',
+        text: 'Buka kembali tiket #' + id + '? Status akan kembali menjadi Dikerjakan.',
+        confirmLabel: 'Ya, Buka Kembali',
+        variant: 'primary',
+        onConfirm: function () {
+            postAction((window.BASE_URL || '') + '/laporan/buka/' + id);
+        }
+    });
+}
+
+function simpanPrioritasTiket() {
+    const id = currentReportId();
+    const select = document.getElementById('laporanPrioritasSelect');
+    if (!id || !select) return;
+
+    postAction((window.BASE_URL || '') + '/laporan/prioritas/' + id, {
+        prioritas: select.value
+    });
+}
+
 function simpanPenugasanTeknisi() {
-    const id = Number(document.getElementById('form-laporan-id').value || 0);
+    const id = currentReportId();
     const select = document.getElementById('laporanTeknisiSelect');
     if (!id || !select) return;
 
@@ -415,12 +485,6 @@ function fillFormWithData(row) {
 
     document.getElementById('rincian_kerusakan').value = row.kerusakan || '';
     document.getElementById('uraian_kegiatan').value = row.uraian || '';
-
-    const statusValue = row.status_penanganan
-        || (row.hasil === 'selesai' ? 'Selesai' : 'Pending');
-    document.getElementById('status').value = statusValue;
-
-    document.getElementById('prioritas').value = row.prioritas || 'Sedang';
 
     refreshAllCustomSelects();
 }
@@ -690,8 +754,6 @@ function setFormMode(mode, id) {
     });
 
     const isPelapor = (window.CURRENT_USER_ROLE || '') === 'pelapor';
-    const statusSection = document.getElementById('laporanStatusSection');
-    if (statusSection) statusSection.hidden = isPelapor;
     const unitField = document.getElementById('unit');
     if (unitField && !isView && isPelapor) {
         unitField.disabled = true;
@@ -710,11 +772,11 @@ function setFormMode(mode, id) {
         }
     }
 
-    const assignRow = document.getElementById('laporanAssignRow');
-    if (assignRow) {
-        const role = window.CURRENT_USER_ROLE || '';
-        const canAssign = mode === 'view' && (role === 'admin' || role === 'teknisi');
-        assignRow.hidden = !canAssign;
+    const role = window.CURRENT_USER_ROLE || '';
+    const ticketActions = document.getElementById('laporanTicketActions');
+    if (ticketActions) {
+        const canManage = mode === 'view' && (role === 'admin' || role === 'teknisi');
+        ticketActions.hidden = !canManage;
     }
 
     document.getElementById('formLaporanActions').style.display = isView ? 'none' : 'flex';

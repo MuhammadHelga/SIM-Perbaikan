@@ -370,7 +370,7 @@ require BASE_PATH . '/components/layout/header.php';
                             <th class="col-kerusakan">Masalah / Keluhan</th>
                             <th class="col-uraian">Uraian / Penanganan</th>
                             <th class="col-hasil">Hasil</th>
-                            <th class="col-acc">ACC Surat</th>
+                            <th class="col-acc" title="Hanya untuk tiket Hardware yang sudah dikirim ke vendor">ACC Surat</th>
                             <th class="col-tgl-kirim">Tgl Kirim/Terima</th>
                             <th class="col-aksi">Aksi</th>
                         </tr>
@@ -439,13 +439,19 @@ require BASE_PATH . '/components/layout/header.php';
                                 <?php endif; ?>
                             </td>
                             <td class="col-acc">
-                                <?php $accStatus = $row['acc_status'] ?? null; ?>
-                                <?php if ($accStatus === 'diacc'): ?>
+                                <?php
+                                    $accStatus = $row['acc_status'] ?? null;
+                                    $bisaAccSurat = tiketBisaDikirimVendor($row['kategori'] ?? 'Hardware');
+                                    $sudahDikirimVendor = in_array($row['kirim_status'] ?? '', ['dikirim', 'diterima'], true);
+                                ?>
+                                <?php if (!$bisaAccSurat): ?>
+                                    <span class="acc-none" title="ACC surat hanya untuk tiket kategori Hardware">—</span>
+                                <?php elseif ($accStatus === 'diacc'): ?>
                                     <span class="badge badge--green badge--acc" title="Surat sudah di-ACC Kabag. Fasilitas dan Keselamatan">Diacc &#10003;</span>
-                                <?php elseif ($accStatus === 'menunggu'): ?>
+                                <?php elseif ($accStatus === 'menunggu' && $sudahDikirimVendor): ?>
                                     <span class="badge badge--orange badge--acc" title="Surat menunggu ACC Kabag. Fasilitas dan Keselamatan">Menunggu</span>
                                 <?php else: ?>
-                                    <span class="acc-none">—</span>
+                                    <span class="acc-none" title="Belum dikirim ke vendor">—</span>
                                 <?php endif; ?>
                             </td>
                             <td class="col-tgl-kirim">
@@ -512,7 +518,10 @@ require BASE_PATH . '/components/layout/header.php';
                                             <span class="material-symbols-outlined">visibility</span>
                                         </button>
                                     <?php if ($isKabag): ?>
-                                        <?php if (($row['acc_status'] ?? '') === 'menunggu' && !empty($row['nama_pelapor'])): ?>
+                                        <?php if (tiketBisaDikirimVendor($row['kategori'] ?? 'Hardware')
+                                            && in_array($row['kirim_status'] ?? '', ['dikirim', 'diterima'], true)
+                                            && ($row['acc_status'] ?? '') === 'menunggu'
+                                            && !empty($row['nama_pelapor'])): ?>
                                         <button type="button" class="pill-btn pill-btn--acc" title="ACC surat pengantar kerusakan" onclick="accSurat(<?= (int)$row['id'] ?>)">
                                             <span class="material-symbols-outlined">task_alt</span> ACC
                                         </button>

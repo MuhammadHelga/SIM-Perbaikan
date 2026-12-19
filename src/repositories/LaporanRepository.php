@@ -87,12 +87,15 @@ class LaporanRepository
             $params[] = $idAset;
         }
 
-        // Filter status ACC surat (untuk panel kabag).
+        // Filter status ACC surat (untuk panel kabag) — hanya tiket Hardware.
         $acc = (string) ($filters['acc'] ?? '');
         if ($acc === 'menunggu' || $acc === 'diacc') {
-            $where   .= ' AND s.acc_status = ?';
+            $where   .= " AND lk.kategori = 'Hardware' AND s.acc_status = ?";
             $types   .= 's';
             $params[] = $acc;
+            if ($acc === 'menunggu') {
+                $where .= " AND lk.kirim_status IN ('dikirim', 'diterima')";
+            }
         }
 
         return [$where, $types, $params];
@@ -548,6 +551,28 @@ class LaporanRepository
     {
         $stmt = $this->conn->prepare('UPDATE laporan_kerusakan SET id_teknisi = ? WHERE id = ?');
         $stmt->bind_param('ii', $idTeknisi, $id);
+
+        return $stmt->execute();
+    }
+
+    /** Ubah status secara atomik dari status lama ke status baru. */
+    public function transisiStatus(int $id, string $dari, string $ke): bool
+    {
+        $stmt = $this->conn->prepare(
+            'UPDATE laporan_kerusakan
+             SET status_penanganan = ?
+             WHERE id = ? AND status_penanganan = ?'
+        );
+        $stmt->bind_param('sis', $ke, $id, $dari);
+
+        return $stmt->execute() && $stmt->affected_rows === 1;
+    }
+
+    /** Ubah prioritas tiket. */
+    public function setPrioritas(int $id, string $prioritas): bool
+    {
+        $stmt = $this->conn->prepare('UPDATE laporan_kerusakan SET prioritas = ? WHERE id = ?');
+        $stmt->bind_param('si', $prioritas, $id);
 
         return $stmt->execute();
     }

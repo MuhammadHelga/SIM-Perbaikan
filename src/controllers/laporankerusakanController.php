@@ -188,6 +188,11 @@ class laporankerusakanController
                 $urusan .= ' - ' . $row['jenis_poli'];
             }
 
+            $accStatusCsv = (
+                tiketBisaDikirimVendor($row['kategori'] ?? 'Hardware')
+                && in_array($row['kirim_status'] ?? '', ['dikirim', 'diterima'], true)
+            ) ? ($row['acc_status'] ?? '') : '';
+
             $line = [
                 $index + 1,
                 $row['tanggal'] ?? '',
@@ -204,7 +209,7 @@ class laporankerusakanController
                 $row['kirim_status'] ?? '',
                 $row['tgl_kirim'] ?? '',
                 $row['tgl_terima'] ?? '',
-                $row['acc_status'] ?? '',
+                $accStatusCsv,
                 $row['nomor_surat'] ?? '',
                 $row['nama_pelapor'] ?? '',
                 $row['nomor_tiket'] ?? '',
@@ -386,16 +391,19 @@ class laporankerusakanController
             }
 
             $input = $_POST;
+            // Status & prioritas bukan isian form: tiket baru selalu dimulai dari
+            // Baru (Pending) + prioritas Sedang; perubahannya lewat aksi workflow.
+            $input['status'] = 'Pending';
+            $input['prioritas'] = 'Sedang';
+
             if ($this->isPelapor()) {
                 $unitId = $this->pelaporUnitId();
                 if ($unitId <= 0) {
                     flash('error', 'Akun pelapor belum memiliki unit/ruangan. Hubungi admin IT.');
                     redirect($basePath . '/laporan');
                 }
-                // Pelapor selalu membuat tiket untuk unitnya sendiri dengan status awal.
+                // Pelapor selalu membuat tiket untuk unitnya sendiri.
                 $input['unit_id'] = $unitId;
-                $input['status'] = 'Pending';
-                $input['prioritas'] = 'Sedang';
                 // Uraian kegiatan adalah catatan internal petugas IT, bukan isian pelapor.
                 $input['uraian_kegiatan'] = '';
             }
@@ -440,26 +448,20 @@ class laporankerusakanController
                 redirect($basePath . '/laporan');
             }
 
-            // Lengkapi field yang tidak dikirim dengan nilai lama (perilaku edit lama).
+            // Form edit tidak boleh mengubah status/prioritas; itu hanya lewat aksi workflow.
             $input = $_POST;
+            $input['status'] = $existing['status_penanganan'];
+            $input['prioritas'] = $existing['prioritas'];
             if ($this->isPelapor()) {
                 $unitId = $this->pelaporUnitId();
                 if ($unitId <= 0) {
                     flash('error', 'Akun pelapor belum memiliki unit/ruangan. Hubungi admin IT.');
                     redirect($basePath . '/laporan');
                 }
-                // Pelapor hanya mengubah isi laporan; unit, status, prioritas,
-                // dan uraian kegiatan (catatan petugas IT) tetap terkunci.
+                // Pelapor hanya mengubah isi laporan; unit dan uraian kegiatan
+                // (catatan petugas IT) tetap terkunci.
                 $input['unit_id']   = $unitId;
-                $input['status']    = $existing['status_penanganan'];
-                $input['prioritas'] = $existing['prioritas'];
                 $input['uraian_kegiatan'] = (string) ($existing['uraian_kegiatan'] ?? '');
-            }
-            if (!isset($input['prioritas']) || $input['prioritas'] === '') {
-                $input['prioritas'] = $existing['prioritas'];
-            }
-            if (!isset($input['status']) || $input['status'] === '') {
-                $input['status'] = $existing['status_penanganan'];
             }
             if (!isset($input['kategori']) || $input['kategori'] === '') {
                 $input['kategori'] = $existing['kategori'] ?? 'Hardware';
@@ -546,6 +548,83 @@ class laporankerusakanController
                 break;
         }
 
+        redirect($basePath . '/laporan');
+    }
+
+    private function pastikanPostCsrf(string $basePath): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrfValid()) {
+            flash('error', 'Permintaan tidak valid. Silakan coba lagi.');
+            redirect($basePath . '/laporan');
+        }
+    }
+
+    /** Status Baru (Pending) -> Dikerjakan (Proses). */
+    public function mulaiProses(int $id, string $basePath): void
+    {
+        $this->pastikanPostCsrf($basePath);
+        try {
+            if (!$this->workflow->mulaiProses($id, $this->userId(), $this->actorName())) {
+                flash('error', 'Tiket hanya dapat diproses dari status Baru.');
+            } else {
+                flash('success', 'Tiket ditandai sedang dikerjakan.');
+            }
+        } catch (Throwable $e) {
+            app_log_error($e);
+            flash('error', 'Gagal memperbarui status tiket.');
+        }
+        redirect($basePath . '/laporan');
+    }
+
+    /** Status Pending/Proses -> Selesai. */
+    public function selesaikan(int $id, string $basePath): void
+    {
+        $this->pastikanPostCsrf($basePath);
+        try {
+            if (!$this->workflow->selesaikan($id, $this->userId(), $this->actorName())) {
+                flash('error', 'Tiket sudah berstatus selesai.');
+            } else {
+                flash('success', 'Tiket ditandai selesai.');
+            }
+        } catch (Throwable $e) {
+            app_log_error($e);
+            flash('error', 'Gagal menyelesaikan tiket.');
+        }
+        redirect($basePath . '/laporan');
+    }
+
+    /** Status Selesai -> Dikerjakan (Proses). */
+    public function bukaKembali(int $id, string $basePath): void
+    {
+        $this->pastikanPostCsrf($basePath);
+        try {
+            if (!$this->workflow->bukaKembali($id, $this->userId(), $this->actorName())) {
+                flash('error', 'Hanya tiket berstatus selesai yang dapat dibuka kembali.');
+            } else {
+                flash('success', 'Tiket dibuka kembali dan ditandai sedang dikerjakan.');
+            }
+        } catch (Throwable $e) {
+            app_log_error($e);
+            flash('error', 'Gagal membuka kembali tiket.');
+        }
+        redirect($basePath . '/laporan');
+    }
+
+    /** Ubah prioritas tiket (aksi triage petugas IT). */
+    public function ubahPrioritas(int $id, string $basePath): void
+    {
+        $this->pastikanPostCsrf($basePath);
+        $prioritas = (string) ($_POST['prioritas'] ?? '');
+        try {
+            if (!$this->workflow->ubahPrioritas($id, $prioritas, $this->userId(), $this->actorName())) {
+                flash('error', 'Prioritas tidak valid atau tiket tidak ditemukan.');
+            } else {
+                flash('success', 'Prioritas tiket berhasil diperbarui.');
+            }
+        } catch (Throwable $e) {
+            app_log_error($e);
+            flash('error', 'Gagal mengubah prioritas tiket.');
+        }
         redirect($basePath . '/laporan');
     }
 }

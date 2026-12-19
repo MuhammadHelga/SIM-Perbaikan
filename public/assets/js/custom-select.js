@@ -276,7 +276,7 @@ function refreshCustomSelect(selectId) {
 }
 
 function refreshAllCustomSelects() {
-    ['unit', 'jenis_barang', 'no_seri', 'jenis_poli', 'kategori', 'status', 'prioritas'].forEach(refreshCustomSelect);
+    ['unit', 'jenis_barang', 'no_seri', 'jenis_poli', 'kategori'].forEach(refreshCustomSelect);
 }
 
 function closeAllCustomSelects() {

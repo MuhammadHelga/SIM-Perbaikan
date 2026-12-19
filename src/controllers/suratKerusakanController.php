@@ -142,6 +142,11 @@ class suratKerusakanController
             redirect($basePath . '/laporan');
         }
 
+        if (!tiketBisaDikirimVendor($row['kategori'] ?? 'Hardware')) {
+            flash('error', 'ACC surat hanya berlaku untuk tiket kategori Hardware yang dikirim ke vendor.');
+            redirect($basePath . '/laporan');
+        }
+
         // Validasi isi surat di server: tombol di UI bisa dilewati lewat POST langsung.
         if (empty($row['nama_pelapor']) || empty($row['jabatan_pelapor']) || empty($row['tgl_surat'])) {
             flash('error', 'Surat belum lengkap. Isi dan simpan surat terlebih dahulu sebelum di-ACC.');

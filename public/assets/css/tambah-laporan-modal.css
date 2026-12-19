@@ -548,6 +548,27 @@
     justify-content: flex-end;
 }
 
+.laporan-ticket-actions[hidden] {
+    display: none;
+}
+
+.laporan-status-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.laporan-status-buttons .btn-simpan,
+.laporan-status-buttons .btn {
+    padding: 8px 14px;
+    font-size: 0.82rem;
+}
+
+.laporan-status-buttons button[hidden] {
+    display: none !important;
+}
+
 .laporan-comment-form {
     display: flex;
     align-items: flex-start;

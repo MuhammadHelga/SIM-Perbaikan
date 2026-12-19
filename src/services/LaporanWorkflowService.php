@@ -70,6 +70,32 @@ class LaporanWorkflowService
         }
     }
 
+    /** Kirim notifikasi perubahan status ke pelapor + teknisi (kecuali aktor). */
+    private function kirimNotifikasiPerubahanStatus(
+        int $id,
+        string $statusLama,
+        string $statusBaru,
+        ?int $kecualiUserId
+    ): void {
+        $row = $this->laporan->getById($id);
+        if (!$row) {
+            return;
+        }
+        $nomor = (string) ($row['nomor_tiket'] ?? ('#' . $id));
+        $this->kirimNotifikasiKeBanyak(
+            [
+                isset($row['id_pelapor']) ? (int) $row['id_pelapor'] : 0,
+                isset($row['id_teknisi']) ? (int) $row['id_teknisi'] : 0,
+            ],
+            $id,
+            'status',
+            'Status tiket ' . $nomor . ' diperbarui',
+            'Status berubah dari ' . tiketStatusLabel($statusLama)
+                . ' menjadi ' . tiketStatusLabel($statusBaru) . '.',
+            $kecualiUserId
+        );
+    }
+
     /**
      * Buat laporan + baris surat pendamping tanpa riwayat/transaksi.
      * Dipakai oleh alur simpan (yang membungkus transaksi) dan facade lama.
@@ -288,22 +314,7 @@ class LaporanWorkflowService
             }
 
             if ($statusBerubah) {
-                $row = $this->laporan->getById($id);
-                if ($row) {
-                    $nomor = (string) ($row['nomor_tiket'] ?? ('#' . $id));
-                    $this->kirimNotifikasiKeBanyak(
-                        [
-                            isset($row['id_pelapor']) ? (int) $row['id_pelapor'] : 0,
-                            isset($row['id_teknisi']) ? (int) $row['id_teknisi'] : 0,
-                        ],
-                        $id,
-                        'status',
-                        'Status tiket ' . $nomor . ' diperbarui',
-                        'Status berubah dari ' . tiketStatusLabel($statusLama)
-                            . ' menjadi ' . tiketStatusLabel($statusBaru) . '.',
-                        $userId
-                    );
-                }
+                $this->kirimNotifikasiPerubahanStatus($id, $statusLama, $statusBaru, $userId);
             }
 
             if (in_array($this->actorRole($userId), ['admin', 'teknisi'], true)) {
@@ -318,6 +329,157 @@ class LaporanWorkflowService
                 }
             }
 
+            $this->conn->commit();
+
+            return true;
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
+        }
+    }
+
+    /** Pending (Baru) -> Proses (Dikerjakan). */
+    public function mulaiProses(int $id, ?int $userId, string $actorName): bool
+    {
+        $row = $this->laporan->getById($id);
+        if (!$row || ($row['status_penanganan'] ?? '') !== 'Pending') {
+            return false;
+        }
+
+        $this->conn->begin_transaction();
+        try {
+            if (!$this->laporan->transisiStatus($id, 'Pending', 'Proses')) {
+                $this->conn->rollback();
+                return false;
+            }
+            $this->catatResponsPertama($id, $userId);
+            if (!$this->history->recordHistory(
+                $id,
+                $userId,
+                $actorName,
+                'Tiket mulai diproses',
+                'Status penanganan: Pending → Proses',
+                'Pending',
+                'Proses'
+            )) {
+                throw new RuntimeException('Gagal mencatat perubahan status tiket.');
+            }
+            $this->kirimNotifikasiPerubahanStatus($id, 'Pending', 'Proses', $userId);
+            $this->conn->commit();
+
+            return true;
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
+        }
+    }
+
+    /** Pending/Proses -> Selesai. */
+    public function selesaikan(int $id, ?int $userId, string $actorName): bool
+    {
+        $row = $this->laporan->getById($id);
+        $statusLama = (string) ($row['status_penanganan'] ?? '');
+        if (!$row || !in_array($statusLama, ['Pending', 'Proses'], true)) {
+            return false;
+        }
+
+        $this->conn->begin_transaction();
+        try {
+            if (!$this->laporan->transisiStatus($id, $statusLama, 'Selesai')) {
+                $this->conn->rollback();
+                return false;
+            }
+            $this->catatResponsPertama($id, $userId);
+            $this->laporan->markResolved($id);
+            if (!$this->history->recordHistory(
+                $id,
+                $userId,
+                $actorName,
+                'Tiket diselesaikan',
+                'Status penanganan: ' . $statusLama . ' → Selesai',
+                $statusLama,
+                'Selesai'
+            )) {
+                throw new RuntimeException('Gagal mencatat penyelesaian tiket.');
+            }
+            $this->kirimNotifikasiPerubahanStatus($id, $statusLama, 'Selesai', $userId);
+            $this->conn->commit();
+
+            return true;
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
+        }
+    }
+
+    /** Selesai -> Proses (buka kembali tiket). */
+    public function bukaKembali(int $id, ?int $userId, string $actorName): bool
+    {
+        $row = $this->laporan->getById($id);
+        if (!$row || ($row['status_penanganan'] ?? '') !== 'Selesai') {
+            return false;
+        }
+
+        $this->conn->begin_transaction();
+        try {
+            if (!$this->laporan->transisiStatus($id, 'Selesai', 'Proses')) {
+                $this->conn->rollback();
+                return false;
+            }
+            $this->laporan->clearResolved($id);
+            if (!$this->history->recordHistory(
+                $id,
+                $userId,
+                $actorName,
+                'Tiket dibuka kembali',
+                'Status penanganan: Selesai → Proses',
+                'Selesai',
+                'Proses'
+            )) {
+                throw new RuntimeException('Gagal mencatat pembukaan kembali tiket.');
+            }
+            $this->kirimNotifikasiPerubahanStatus($id, 'Selesai', 'Proses', $userId);
+            $this->conn->commit();
+
+            return true;
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
+        }
+    }
+
+    /** Ubah prioritas tiket (aksi triage petugas IT). */
+    public function ubahPrioritas(int $id, string $prioritas, ?int $userId, string $actorName): bool
+    {
+        if (!in_array($prioritas, ['Rendah', 'Sedang', 'Tinggi'], true)) {
+            return false;
+        }
+        $row = $this->laporan->getById($id);
+        if (!$row) {
+            return false;
+        }
+        $prioritasLama = (string) ($row['prioritas'] ?? 'Sedang');
+        if ($prioritasLama === $prioritas) {
+            return true;
+        }
+
+        $this->conn->begin_transaction();
+        try {
+            if (!$this->laporan->setPrioritas($id, $prioritas)) {
+                throw new RuntimeException('Gagal mengubah prioritas tiket.');
+            }
+            $this->catatResponsPertama($id, $userId);
+            if (!$this->history->recordHistory(
+                $id,
+                $userId,
+                $actorName,
+                'Prioritas diperbarui',
+                'Prioritas: ' . $prioritasLama . ' → ' . $prioritas,
+                null,
+                null
+            )) {
+                throw new RuntimeException('Gagal mencatat perubahan prioritas.');
+            }
             $this->conn->commit();
 
             return true;
@@ -476,6 +638,11 @@ class LaporanWorkflowService
      */
     public function acc(int $id, int $userId, string $actorName): array
     {
+        $row = $this->laporan->getById($id);
+        if (!$row || !tiketBisaDikirimVendor($row['kategori'] ?? 'Hardware')) {
+            return ['ok' => false, 'reason' => 'ACC surat hanya berlaku untuk tiket kategori Hardware.'];
+        }
+
         $this->conn->begin_transaction();
         try {
             $result = $this->surat->acc($id, $userId);

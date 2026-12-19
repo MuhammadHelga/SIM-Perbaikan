@@ -149,56 +149,57 @@ $isPelapor = $isPelapor ?? false;
                 <textarea id="uraian_kegiatan" name="uraian_kegiatan" rows="3" placeholder="Catatan diagnosa / tindakan petugas IT"></textarea>
             </div>
 
-            <div id="laporanStatusSection">
-                <h3 class="form-section-title">Status &amp; Prioritas</h3>
-                <div class="form-row">
+            <section class="laporan-ticket-actions" id="laporanTicketActions" hidden>
+                <h3 class="form-section-title">Tindakan Petugas IT</h3>
+                <div class="form-row" id="laporanStatusActionRow">
                     <div class="form-group">
-                        <label for="status">Status Penanganan</label>
-                        <div class="input-icon-wrapper">
-                            <span class="material-symbols-outlined field-icon">build</span>
-                            <select id="status" name="status" required>
-                                <option value="" disabled selected>Pilih Status</option>
-                                <option value="Proses">Dikerjakan</option>
-                                <option value="Pending">Baru</option>
-                                <option value="Selesai">Selesai</option>
-                            </select>
+                        <label>Aksi Status Tiket</label>
+                        <div class="laporan-status-buttons">
+                            <button type="button" class="btn-simpan" id="btnMulaiProses">Mulai Proses</button>
+                            <button type="button" class="btn-simpan" id="btnTandaiSelesai">Tandai Selesai</button>
+                            <button type="button" class="btn btn-outline" id="btnBukaKembali">Buka Kembali</button>
                         </div>
+                        <small class="form-hint" id="laporanStatusHint"></small>
                     </div>
+                </div>
 
+                <div class="form-row" id="laporanPriorityRow">
                     <div class="form-group">
-                        <label for="prioritas">Prioritas</label>
+                        <label for="laporanPrioritasSelect">Prioritas Tiket</label>
                         <div class="input-icon-wrapper">
                             <span class="material-symbols-outlined field-icon">priority_high</span>
-                            <select id="prioritas" name="prioritas" required>
-                                <option value="" disabled selected>Pilih Prioritas</option>
+                            <select id="laporanPrioritasSelect" data-keep-enabled="1">
                                 <option value="Rendah">Rendah</option>
                                 <option value="Sedang">Sedang</option>
                                 <option value="Tinggi">Tinggi</option>
                             </select>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="form-row" id="laporanAssignRow" hidden>
-                <div class="form-group">
-                    <label for="laporanTeknisiSelect">Ditugaskan ke Teknisi</label>
-                    <div class="input-icon-wrapper">
-                        <span class="material-symbols-outlined field-icon">engineering</span>
-                        <select id="laporanTeknisiSelect" data-keep-enabled="1">
-                            <option value="">— Belum ditugaskan —</option>
-                            <?php foreach ($teknisiList as $tk): ?>
-                                <option value="<?= (int) $tk['id'] ?>"><?= htmlspecialchars(($tk['nama'] ?? '') !== '' ? $tk['nama'] : ($tk['username'] ?? '')) ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                    <div class="form-group laporan-assign-action">
+                        <button type="button" class="btn-simpan" id="btnSimpanPrioritas">Simpan Prioritas</button>
                     </div>
                 </div>
-                <div class="form-group laporan-assign-action">
-                    <button type="button" class="btn-simpan" id="btnSimpanTeknisi">
-                        <span class="material-symbols-outlined">engineering</span> Simpan Penugasan
-                    </button>
+
+                <div class="form-row" id="laporanAssignRow">
+                    <div class="form-group">
+                        <label for="laporanTeknisiSelect">Ditugaskan ke Teknisi</label>
+                        <div class="input-icon-wrapper">
+                            <span class="material-symbols-outlined field-icon">engineering</span>
+                            <select id="laporanTeknisiSelect" data-keep-enabled="1">
+                                <option value="">— Belum ditugaskan —</option>
+                                <?php foreach ($teknisiList as $tk): ?>
+                                    <option value="<?= (int) $tk['id'] ?>"><?= htmlspecialchars(($tk['nama'] ?? '') !== '' ? $tk['nama'] : ($tk['username'] ?? '')) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group laporan-assign-action">
+                        <button type="button" class="btn-simpan" id="btnSimpanTeknisi">
+                            <span class="material-symbols-outlined">engineering</span> Simpan Penugasan
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </section>
 
             <section class="laporan-history" id="laporanHistory" hidden aria-labelledby="laporanHistoryTitle">
                 <h3 id="laporanHistoryTitle">Riwayat Perubahan</h3>
