@@ -326,4 +326,81 @@ final class LaporanWorkflowServiceTest extends DatabaseTestCase
         self::assertNotEmpty($second['reason'] ?? '');
         self::assertCount(1, $this->historyRepo->getHistory($id));
     }
+
+    public function testProsesSuratReprintEditsSavedSuratAndLocksAfterAcc(): void
+    {
+        $id = $this->laporanDasar();
+        $userId = $this->createUser('teknisi', null, 'Teknisi Revisi');
+        $kabagId = $this->createUser('kabag', null, 'Kabag Revisi');
+
+        // Simpan & kirim pertama.
+        self::assertTrue($this->workflow->prosesSurat(
+            $id,
+            'Budi',
+            'Staf IT',
+            '010/IT/III/2026',
+            '2026-03-01',
+            'Awal',
+            true,
+            $userId,
+            'Teknisi Revisi',
+            '2026-03-02',
+            ['Instalasi'],
+            ['Penggantian spare part']
+        ));
+
+        // Edit ulang setelah terkirim/dicetak (mode reprint): status kirim tetap.
+        self::assertTrue($this->workflow->prosesSurat(
+            $id,
+            'Budi Revisi',
+            'Staf IT',
+            '011/IT/III/2026',
+            '2026-03-03',
+            'Revisi',
+            false,
+            $userId,
+            'Teknisi Revisi',
+            null,
+            ['Perbaikan'],
+            ['Dikirim ke vendor untuk perbaikan']
+        ));
+        $row = $this->laporanRepo->getById($id);
+        self::assertSame('Budi Revisi', $row['nama_pelapor']);
+        self::assertSame('011/IT/III/2026', $row['nomor_surat']);
+        self::assertSame('Revisi', $row['keterangan_tambahan']);
+        self::assertSame(['Perbaikan'], json_decode($row['jenis_pekerjaan'], true));
+        self::assertSame(['Dikirim ke vendor untuk perbaikan'], json_decode($row['tindak_lanjut'], true));
+        self::assertSame('dikirim', $row['kirim_status']);
+
+        // ACC menandai dokumen final.
+        $acc = $this->workflow->acc($id, $kabagId, 'Kabag Revisi');
+        self::assertTrue($acc['ok']);
+        $historyBefore = count($this->historyRepo->getHistory($id));
+
+        // Setelah ACC, edit reprint harus ditolak dan tidak menambah riwayat.
+        $thrown = false;
+        try {
+            $this->workflow->prosesSurat(
+                $id,
+                'Nama Lain',
+                'Jabatan Lain',
+                '012/IT/III/2026',
+                '2026-03-04',
+                'Diubah setelah ACC',
+                false,
+                $userId,
+                'Teknisi Revisi'
+            );
+        } catch (RuntimeException $e) {
+            $thrown = true;
+            self::assertStringContainsString('di-ACC', $e->getMessage());
+        }
+        self::assertTrue($thrown);
+
+        $row = $this->laporanRepo->getById($id);
+        self::assertSame('Budi Revisi', $row['nama_pelapor']);
+        self::assertSame('011/IT/III/2026', $row['nomor_surat']);
+        self::assertSame(['Perbaikan'], json_decode($row['jenis_pekerjaan'], true));
+        self::assertCount($historyBefore, $this->historyRepo->getHistory($id));
+    }
 }

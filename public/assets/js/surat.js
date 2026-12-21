@@ -138,15 +138,22 @@ const SURAT_MODES = {
         desc: 'Dokumen surat pengantar kerusakan ber-TTE yang siap dicetak',
         badge: 'Surat Terbit (TTE)',
     },
+    edit: {
+        icon: 'edit',
+        title: 'Edit Surat Kerusakan',
+        desc: 'Perbarui data surat yang sudah tersimpan lalu simpan dan cetak ulang',
+        badge: 'Mode Edit',
+    },
 };
 
 /**
- * Atur tampilan modal surat sesuai mode ('form' atau 'preview'):
- * header, badge, section yang tampil, dan status tombol cetak.
+ * Atur tampilan modal surat sesuai mode ('form', 'preview', 'edit'):
+ * header, badge, section yang tampil, tombol edit, dan status tombol cetak.
  */
 function setSuratMode(mode) {
     const config = SURAT_MODES[mode] || SURAT_MODES.form;
     const isPreview = mode === 'preview';
+    const isEdit = mode === 'edit';
 
     const setText = (id, text) => {
         const el = document.getElementById(id);
@@ -155,14 +162,23 @@ function setSuratMode(mode) {
     setText('suratModalHeaderIcon', config.icon);
     setText('suratModalHeaderTitle', config.title);
     setText('suratModalHeaderDesc', config.desc);
-    // Label tombol tutup footer: "Batal" (form) / "Tutup" (pratinjau).
+    // Label tombol tutup footer: "Batal" (form/edit) / "Tutup" (pratinjau).
     setText('suratFooterCloseLabel', isPreview ? 'Tutup' : 'Batal');
+    setText('suratBtnCetakLabel', isEdit ? 'Simpan & Cetak' : 'Cetak Surat');
 
     const badge = document.getElementById('suratReprintBadge');
     if (badge) {
         badge.textContent = config.badge || '';
         badge.style.display = config.badge ? 'flex' : 'none';
     }
+
+    const row = _suratCurrentId ? findLaporanById(_suratCurrentId) : null;
+    const canEditStored = isPreview && row
+        && String(row.nama_pelapor || '').trim() !== ''
+        && ['admin', 'teknisi'].includes(window.CURRENT_USER_ROLE || '')
+        && (row.acc_status || '') !== 'diacc';
+    const btnEdit = document.getElementById('suratBtnEdit');
+    if (btnEdit) btnEdit.style.display = canEditStored ? '' : 'none';
 
     const approval = document.getElementById('suratApprovalCheck');
     if (approval) approval.checked = true;
@@ -174,6 +190,29 @@ function setSuratMode(mode) {
     const previewSection = document.getElementById('suratDocumentPreviewSection');
     if (formSection) formSection.style.display = isPreview ? 'none' : 'block';
     if (previewSection) previewSection.style.display = isPreview ? 'block' : 'none';
+}
+
+/**
+ * Buka kembali form edit untuk surat yang sudah tersimpan/dicetak.
+ * Status pengiriman tidak diubah (post mode reprint), hanya isi surat.
+ */
+function editSuratTersimpan() {
+    const row = findLaporanById(_suratCurrentId);
+    if (!row) { alert('Data laporan tidak ditemukan.'); return; }
+
+    const role = window.CURRENT_USER_ROLE || '';
+    if (role !== 'admin' && role !== 'teknisi') {
+        alert('Hanya admin/teknisi IT yang dapat mengedit surat.');
+        return;
+    }
+    if ((row.acc_status || '') === 'diacc') {
+        alert('Surat sudah di-ACC Kabag dan tidak dapat diubah.');
+        return;
+    }
+
+    setSuratMode('edit');
+    const formSection = document.getElementById('suratFormSection');
+    if (formSection && formSection.parentElement) formSection.parentElement.scrollTop = 0;
 }
 
 function openSuratModal(id, isReprint = false) {
@@ -455,22 +494,21 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const logoSrc = `${window.location.origin}${window.BASE_URL || ''}/assets/images/logo_alhuda_kop.png`;
 
-    // Penandatangan kedua — label/jabatan dari config/pengaturan.php (fallback);
-    // nama mengikuti user Kabag yang meng-ACC surat.
+    // Penandatangan kedua (Kabag) — data dari config/pengaturan.php; nama mengikuti
+    // user Kabag yang meng-ACC surat.
     const signer2 = window.SURAT_SIGNER2 || {};
-    const signer2Label = signer2.label || '';
-    const signer2Jabatan = signer2.jabatan || '';
+    const signer2Label = signer2.label || 'Mengetahui,';
+    const signer2Jabatan = signer2.jabatan || 'Kabag. Fasilitas dan Keselamatan';
     const signer2Nama = signer2.nama || '';
-
-    // Kolom kanan (Kabag): QR + nama hanya bila surat sudah di-ACC.
     const isAcc = (row.acc_status || '') === 'diacc';
     const kabagJabatan = isAcc ? (row.jabatan_kabag || signer2Jabatan) : signer2Jabatan;
     const kabagName = isAcc ? (row.nama_kabag || signer2Nama) : '';
 
-    const checklist = (options, selected) => options.map(function (option) {
+    const checklistItem = (option, selected) => {
         const checked = selected.includes(option);
         return `<span class="check-option"><span class="check-box${checked ? ' checked' : ''}">${checked ? '&#10003;' : ''}</span>${esc(option)}</span>`;
-    }).join('');
+    };
+    const checklist = (options, selected) => options.map((option) => checklistItem(option, selected)).join('');
     const dateOnly = (value) => value ? String(value).slice(0, 10) : '';
     const actionDate = (value) => value ? formatTglIndo(dateOnly(value)) : '—';
 
@@ -481,43 +519,65 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
 <title>Surat Kerusakan #${id}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #111; background: #fff; padding: 10mm 12mm; }
-  .sheet { width: 100%; border: 1px solid #777; padding: 6px; }
-  .kop { min-height: 46px; display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; align-items: center; padding: 0 8px 5px; text-align: center; }
-  .kop-logo { grid-column: 1; justify-self: center; width: 36px; height: 36px; object-fit: contain; }
-  .kop-text { grid-column: 2; font-size: 11pt; font-weight: 700; }
-  .judul { text-align: center; padding: 5px 0 9px; border-bottom: 1px solid #777; margin-bottom: 6px; }
-  .judul .nomor { font-size: 9pt; margin-top: 3px; }
-  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; margin: 5px 2px 8px; }
-  .date-row { display: grid; grid-template-columns: 142px 10px 1fr; }
-  .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; margin-bottom: 7px; }
-  .data-row { display: grid; grid-template-columns: 98px 10px 1fr; padding: 2px 0; }
-  .section { border: 1px solid #777; margin-top: 4px; }
-  .section-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .section-pair .section { min-width: 0; }
-  .section-title { font-weight: 700; padding: 3px 5px; border-bottom: 1px solid #777; }
-  .section-content { min-height: 38px; padding: 4px; white-space: pre-wrap; }
-  .section-content.actions { min-height: 58px; }
-  .section-content.note { min-height: 30px; }
-  .job-types { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 6px; padding: 5px; }
-  .followups { display: grid; grid-template-columns: 1fr; gap: 3px 6px; padding: 5px; }
-  .check-option { display: flex; align-items: center; gap: 4px; min-height: 12px; }
-  .check-box { width: 13px; height: 13px; border: 1px solid #555; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 13px; font-size: 11px; line-height: 1; }
-  .ttd-section { display: flex; justify-content: space-between; margin: 8px 12px 0; gap: 20px; align-items: flex-start; }
-  .ttd-block { width: 42%; text-align: center; }
-  .ttd-title { margin-bottom: 3px; }
-  .ttd-jabatan { min-height: 16px; }
-  .qr-wrap { height: 58px; display: flex; align-items: center; justify-content: center; }
+  html, body { background: #fff; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 8.6pt; line-height: 1.3; color: #111; }
+  .sheet {
+    width: 100%;
+    min-height: 140mm;
+    border: 1px solid #222;
+    padding: 14px 16px 10px;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+  }
+  .kop {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr) 68px;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .kop-logo { grid-column: 1; justify-self: start; width: 58px; height: auto; max-height: 66px; object-fit: contain; }
+  .kop-title { grid-column: 2; text-align: center; }
+  .kop-title h1 { font-size: 11pt; font-weight: 700; line-height: 1.15; letter-spacing: 0.1px; }
+  .kop-nomor { font-size: 9.5pt; margin-top: 2px; }
+  .top-grid { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr); gap: 4mm; align-items: start; margin-bottom: 6px; }
+  .date-row, .data-row { display: grid; line-height: 1.4; }
+  .date-row { grid-template-columns: 150px 8px minmax(0, 1fr); }
+  .data-row { grid-template-columns: 82px 8px minmax(0, 1fr); }
+  .date-row > span:first-child { white-space: nowrap; }
+  .job-title, .followup-title { font-weight: 700; margin-bottom: 2px; }
+  .job-types { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 3px 14px; }
+  .asset-grid { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr); gap: 4mm; margin-bottom: 6px; }
+  .asset-col { min-width: 0; }
+  .check-option { display: inline-flex; align-items: center; gap: 4px; min-height: 12px; white-space: nowrap; }
+  .check-box { width: 11px; height: 11px; border: 1px solid #222; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 11px; font-size: 9px; font-weight: 700; line-height: 1; }
+  .box { border: 1px solid #222; }
+  .box-title { font-weight: 700; padding: 2px 5px; border-bottom: 1px solid #222; line-height: 1.3; }
+  .box-content { padding: 3px 5px; min-height: 42px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; }
+  .box-content.note { min-height: 22px; }
+  .damage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 4px; }
+  .box--keterangan { margin-bottom: 4px; }
+  .followup-block { margin-bottom: 2px; }
+  .followup-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 2px 18px; }
+  .followup-dots { border-bottom: 1px dotted #333; margin: 0 8px 4px 17px; height: 1px; align-self: end; }
+  .signatures { display: flex; justify-content: space-between; gap: 24px; margin: auto 24px 0; padding-top: 3px; align-items: flex-start; }
+  .sig-block { width: 44%; text-align: center; }
+  .sig-title, .sig-jabatan { line-height: 1.3; min-height: 12px; }
+  .qr-wrap { height: 56px; display: flex; align-items: center; justify-content: center; margin: 1px 0; }
   .qr-wrap img { display: block; width: 54px; height: 54px; }
-  .ttd-pending { height: 58px; display: flex; align-items: center; justify-content: center; font-size: 8pt; font-style: italic; }
-  .ttd-name { font-weight: 700; text-decoration: underline; }
-  .footer-note { margin-top: 8px; font-size: 7.5pt; color: #555; text-align: center; }
-  @media screen { body { padding: 12px; } }
+  .sig-pending { height: 56px; display: flex; align-items: center; justify-content: center; padding: 0 10px; font-size: 7.5pt; font-style: italic; line-height: 1.3; }
+  .sig-name { font-weight: 700; line-height: 1.3; }
+  .footer-note { display: flex; justify-content: space-between; gap: 12px; margin-top: 3px; font-size: 6.5pt; font-style: italic; color: #333; line-height: 1.25; }
+  @media screen {
+    body { padding: 10px; }
+    .sheet { margin: 0 auto; }
+  }
   @media print {
     @page { size: 210mm 148mm; margin: 0; }
-    html, body { width: 210mm; height: 148mm; margin: 0; padding: 0; }
-    body { font-size: 9pt; }
-    .sheet { width: 202mm; min-height: 140mm; margin: 4mm auto; padding: 6mm; }
+    html, body { width: 210mm; min-height: 148mm; margin: 0; padding: 0; }
+    body { font-size: 8.6pt; }
+    .sheet { width: 202mm; min-height: 139mm; margin: 4mm auto; padding: 4mm 4.5mm; }
   }
 </style>
 </head>
@@ -526,76 +586,79 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
 <main class="sheet">
 <div class="kop">
   <img src="${logoSrc}" class="kop-logo" alt="Logo RS Al-Huda" />
-  <div class="kop-text">FORM SERVICE IT RS AL HUDA BANYUWANGI</div>
-</div>
-<div class="judul">
-  <div class="nomor">Nomor: ${esc(nomor) || '—'}</div>
-</div>
-
-<div class="dates">
-  <div class="date-row"><span>Tanggal Pelaporan</span><span>:</span><span>${esc(formatTglIndo(dateOnly(row.tanggal)))}</span></div>
-  <div class="date-row"><span>Tanggal Mulai Pekerjaan</span><span>:</span><span>${esc(actionDate(row.first_response_at))}</span></div>
-  <div class="date-row"><span>Tanggal Selesai Pekerjaan</span><span>:</span><span>${esc(actionDate(row.resolved_at))}</span></div>
-  <div class="date-row"><span>&nbsp;</span><span></span><span></span></div>
+  <div class="kop-title">
+    <h1>FORM SERVICE IT RS AL HUDA BANYUWANGI</h1>
+    <div class="kop-nomor">Nomor : ${esc(nomor) || '—'}</div>
+  </div>
 </div>
 
-<div class="data-grid">
-  <div class="data-row"><span>Nama Alat</span><span>:</span><span>${esc(row.barang) || '—'}</span></div>
-  <div class="data-row"><span>Nomor Seri</span><span>:</span><span>${esc(row.serial_number) || '—'}</span></div>
-  <div class="data-row"><span>Merk / Type</span><span>:</span><span>${esc(row.tipe_barang) || '—'}</span></div>
-  <div class="data-row"><span>Ruang / Unit</span><span>:</span><span>${esc(formatUnitLocation(row)) || '—'}</span></div>
+<div class="top-grid">
+  <div class="meta-dates">
+    <div class="date-row"><span>Tanggal Pelaporan</span><span>:</span><span>${esc(formatTglIndo(dateOnly(row.tanggal)))}</span></div>
+    <div class="date-row"><span>Tanggal Mulai Pekerjaan</span><span>:</span><span>${esc(actionDate(row.first_response_at))}</span></div>
+    <div class="date-row"><span>Tanggal Selesai Pekerjaan</span><span>:</span><span>${esc(actionDate(row.resolved_at))}</span></div>
+  </div>
+  <div class="job-block">
+    <div class="job-title">Jenis Pekerjaan :</div>
+    <div class="job-types">${checklist(SURAT_JENIS_PEKERJAAN, jenisPekerjaan || [])}</div>
+  </div>
 </div>
 
-<div class="section-pair">
-  <section class="section">
-    <div class="section-title">Kerusakan:</div>
-    <div class="section-content">${esc(row.kerusakan) || '—'}</div>
+<div class="asset-grid">
+  <div class="asset-col">
+    <div class="data-row"><span>Nama Alat</span><span>:</span><span>${esc(row.barang) || '—'}</span></div>
+    <div class="data-row"><span>Merk / Type</span><span>:</span><span>${esc(row.tipe_barang) || '—'}</span></div>
+  </div>
+  <div class="asset-col">
+    <div class="data-row"><span>Nomor Seri</span><span>:</span><span>${esc(row.serial_number) || '—'}</span></div>
+    <div class="data-row"><span>Ruang / Unit</span><span>:</span><span>${esc(formatUnitLocation(row)) || '—'}</span></div>
+  </div>
+</div>
+
+<div class="damage-grid">
+  <section class="box">
+    <div class="box-title">Kerusakan :</div>
+    <div class="box-content">${esc(row.kerusakan) || '—'}</div>
   </section>
-
-  <section class="section">
-    <div class="section-title">Tindakan Teknisi:</div>
-    <div class="section-content actions">${esc(row.uraian) || '—'}</div>
+  <section class="box">
+    <div class="box-title">Tindakan Teknisi :</div>
+    <div class="box-content">${esc(row.uraian) || '—'}</div>
   </section>
 </div>
 
-<section class="section">
-  <div class="section-title">Keterangan:</div>
-  <div class="section-content note">${esc(keterangan) || '—'}</div>
+<section class="box box--keterangan">
+  <div class="box-title">Keterangan :</div>
+  <div class="box-content note">${esc(keterangan) || '—'}</div>
 </section>
 
-<div class="section-pair">
-  <section class="section">
-    <div class="section-title">Jenis Pekerjaan:</div>
-    <div class="job-types">${checklist(SURAT_JENIS_PEKERJAAN, jenisPekerjaan || [])}</div>
-  </section>
-
-  <section class="section">
-    <div class="section-title">Tindak Lanjut:</div>
-    <div class="followups">${checklist(SURAT_TINDAK_LANJUT, tindakLanjut || [])}</div>
-  </section>
-</div>
-
-<div class="ttd-section">
-  <div class="ttd-block">
-    <div class="ttd-title">Mengetahui,</div>
-    <div class="ttd-jabatan">${esc(jabatan)}</div>
-    <div class="qr-wrap">
-      <img src="${qrImg}" alt="QR Code TTD Petugas IT" />
-    </div>
-    <div class="ttd-name">${esc(namaPelapor)}</div>
+<section class="followup-block">
+  <div class="followup-title">Tindak Lanjut :</div>
+  <div class="followup-grid">
+    ${checklist(SURAT_TINDAK_LANJUT, tindakLanjut || [])}
+    <span class="followup-dots" aria-hidden="true"></span>
   </div>
-  <div class="ttd-block">
-    <div class="ttd-title">${esc(signer2Label)}</div>
-    <div class="ttd-jabatan">${esc(kabagJabatan)}</div>
+</section>
+
+<div class="signatures">
+  <div class="sig-block">
+    <div class="sig-title">${esc(signer2Label)}</div>
+    <div class="sig-jabatan">${esc(kabagJabatan)}</div>
     ${isAcc && qrImgKabag
-            ? `<div class="qr-wrap"><img src="${qrImgKabag}" alt="QR Code TTD Kabag" /></div>`
-            : `<div class="ttd-pending">Menunggu persetujuan ${esc(signer2Jabatan)}</div>`}
-    ${kabagName ? `<div class="ttd-name">${esc(kabagName)}</div>` : ''}
+      ? `<div class="qr-wrap"><img src="${qrImgKabag}" alt="QR Code TTD Kabag" /></div>`
+      : `<div class="sig-pending">Menunggu persetujuan ${esc(kabagJabatan)}</div>`}
+    ${kabagName ? `<div class="sig-name">${esc(kabagName)}</div>` : ''}
+  </div>
+  <div class="sig-block">
+    <div class="sig-title">&nbsp;</div>
+    <div class="sig-jabatan">${esc(jabatan || 'Petugas Unit IT')}</div>
+    <div class="qr-wrap"><img src="${qrImg}" alt="QR Code TTD Petugas IT" /></div>
+    <div class="sig-name">${esc(namaPelapor)}</div>
   </div>
 </div>
 
 <div class="footer-note">
-  <span>Dokumen ini diterbitkan secara digital oleh SIM-Perbaikan RS Al-Huda. Scan QR Code untuk verifikasi tanda tangan.</span>
+  <span>Lembar 1 untuk urusan IT, Lembar 2 untuk Kepala Urusan bila ada pengadaan baru</span>
+  <span>Scan QR Code untuk verifikasi keabsahan surat.</span>
 </div>
 </main>
 

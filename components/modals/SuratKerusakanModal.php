@@ -145,8 +145,11 @@ $suratUserList = $userList ?? [];
             <button type="button" class="surat-btn surat-btn--outline" onclick="closeSuratModal()">
                 <span class="material-symbols-outlined">close</span> <span id="suratFooterCloseLabel">Batal</span>
             </button>
+            <button type="button" class="surat-btn surat-btn--outline" id="suratBtnEdit" onclick="editSuratTersimpan()" style="display:none;">
+                <span class="material-symbols-outlined">edit</span> Edit Surat
+            </button>
             <button type="button" class="surat-btn surat-btn--print" id="suratBtnCetak" disabled onclick="cetakSurat()">
-                <span class="material-symbols-outlined">print</span> Cetak Surat
+                <span class="material-symbols-outlined">print</span> <span id="suratBtnCetakLabel">Cetak Surat</span>
             </button>
         </div>
 

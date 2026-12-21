@@ -587,8 +587,14 @@ class LaporanWorkflowService
         array $tindakLanjut = []
     ): bool {
         $laporan = $this->laporan->getById($id);
-        if ($kirim && (!$laporan || !tiketBisaDikirimVendor($laporan['kategori'] ?? 'Hardware'))) {
+        if (!$laporan) {
+            throw new RuntimeException('Laporan tidak ditemukan.');
+        }
+        if ($kirim && !tiketBisaDikirimVendor($laporan['kategori'] ?? 'Hardware')) {
             throw new RuntimeException('Tiket non-hardware tidak dapat dikirim ke vendor.');
+        }
+        if (!$kirim && ($laporan['acc_status'] ?? '') === 'diacc') {
+            throw new RuntimeException('Surat sudah di-ACC Kabag dan tidak dapat diubah.');
         }
 
         $this->conn->begin_transaction();

@@ -116,6 +116,11 @@ class suratKerusakanController
             redirect($basePath . '/laporan');
         }
 
+        if ($mode !== 'kirim' && ($laporan['acc_status'] ?? '') === 'diacc') {
+            flash('error', 'Surat sudah di-ACC Kabag sehingga tidak dapat diubah.');
+            redirect($basePath . '/laporan');
+        }
+
         if ($mode === 'kirim'
             && (($laporan['kirim_status'] ?? '') !== 'belum'
                 || !in_array($laporan['status_penanganan'] ?? '', ['Pending', 'Proses'], true))) {
