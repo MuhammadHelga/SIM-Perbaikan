@@ -328,10 +328,10 @@
     text-decoration: underline;
 }
 
-.aset-empty {
+.aset-table td.aset-empty {
     text-align: center;
-    padding: 26px 12px !important;
-    color: var(--muted, #64748b) !important;
+    padding: 26px 12px;
+    color: var(--muted, #64748b);
 }
 
 .aset-pager {
