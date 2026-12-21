@@ -15,6 +15,29 @@ let _suratIsReprint = false;
 let _suratQrPelapor = '';
 let _suratQrKabag = '';
 
+const SURAT_JENIS_PEKERJAAN = ['Instalasi', 'Uji Fungsi', 'Training', 'Kalibrasi', 'Perbaikan', 'Pemeliharaan'];
+const SURAT_TINDAK_LANJUT = ['Penggantian spare part', 'Pengajuan barang baru', 'Dikirim ke vendor untuk perbaikan'];
+
+function suratSelectionValues(value) {
+    if (Array.isArray(value)) return value;
+    if (typeof value !== 'string' || value === '') return [];
+    const parsed = JSON.parse(value);
+    if (!Array.isArray(parsed)) throw new TypeError('Data checklist surat harus berupa daftar pilihan.');
+    return parsed;
+}
+
+function setSuratChecklist(name, values) {
+    const selected = new Set(suratSelectionValues(values));
+    document.querySelectorAll(`input[name="${name}"]`).forEach(function (input) {
+        input.checked = selected.has(input.value);
+    });
+}
+
+function getSuratChecklist(name) {
+    return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`))
+        .map(function (input) { return input.value; });
+}
+
 /**
  * Buat string teks TTE multi-baris standar RS Al-Huda
  * Contoh hasil scan HP:
@@ -227,6 +250,8 @@ function openSuratModal(id, isReprint = false) {
         document.getElementById('suratJabatan').value = jabVal;
     }
     document.getElementById('suratKeterangan').value = row.keterangan_tambahan || '';
+    setSuratChecklist('suratJenisPekerjaan', row.jenis_pekerjaan);
+    setSuratChecklist('suratTindakLanjut', row.tindak_lanjut);
 
     // Render QR Code TTE standar RS Al-Huda (Opsi 1: Plain Text)
     _suratQrPelapor = '';
@@ -289,12 +314,15 @@ function renderSuratPreview() {
     const namaPelapor = fieldValue('suratNamaPelapor') || (row.nama_pelapor || '');
     const jabatan = fieldValue('suratJabatan') || (row.jabatan_pelapor || '');
     const keterangan = fieldValue('suratKeterangan');
+    const jenisPekerjaan = getSuratChecklist('suratJenisPekerjaan');
+    const tindakLanjut = getSuratChecklist('suratTindakLanjut');
     const canvas = document.getElementById('suratQrCanvas');
     const qrImg = _suratQrPelapor || (canvas ? canvas.toDataURL('image/png') : '');
     const qrImgKabag = _suratQrKabag;
 
     frame.srcdoc = buildSuratHtml({
-        nomor, tglFmt: formatTglIndo(tglSurat), namaPelapor, jabatan, keterangan, qrImg, qrImgKabag, row, id
+        nomor, namaPelapor, jabatan, keterangan,
+        jenisPekerjaan, tindakLanjut, qrImg, qrImgKabag, row, id
     });
 }
 
@@ -370,6 +398,8 @@ function cetakSurat() {
     let tglSurat = document.getElementById('suratTglSurat') ? document.getElementById('suratTglSurat').value : '';
     const nomor = document.getElementById('suratNomor') ? document.getElementById('suratNomor').value.trim() : '';
     const keterangan = document.getElementById('suratKeterangan') ? document.getElementById('suratKeterangan').value.trim() : '';
+    const jenisPekerjaan = getSuratChecklist('suratJenisPekerjaan');
+    const tindakLanjut = getSuratChecklist('suratTindakLanjut');
     const isReprint = _suratIsReprint;
 
     const suratRow = findLaporanById(_suratCurrentId);
@@ -393,7 +423,8 @@ function cetakSurat() {
     const qrImg = _suratQrPelapor || (canvas ? canvas.toDataURL('image/png') : '');
 
     const html = buildSuratHtml({
-        nomor, tglFmt, namaPelapor, jabatan, keterangan, qrImg, qrImgKabag: _suratQrKabag, row, id
+        nomor, namaPelapor, jabatan, keterangan,
+        jenisPekerjaan, tindakLanjut, qrImg, qrImgKabag: _suratQrKabag, row, id
     });
 
     const pw = window.open('', '_blank', 'width=900,height=700');
@@ -411,13 +442,15 @@ function cetakSurat() {
         nomor_surat: nomor,
         tgl_surat: tglSurat,
         keterangan: keterangan,
+        jenis_pekerjaan: JSON.stringify(jenisPekerjaan),
+        tindak_lanjut: JSON.stringify(tindakLanjut),
         mode: isReprint ? 'reprint' : 'kirim'
     });
     // Modal tetap bisa ditutup user atau setelah postAction redirect; biar tetap responsif, tutup duluan opsional
     closeSuratModal();
 }
 
-function buildSuratHtml({ nomor, tglFmt, namaPelapor, jabatan, keterangan, qrImg, qrImgKabag, row, id }) {
+function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaan, tindakLanjut, qrImg, qrImgKabag, row, id }) {
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const logoSrc = `${window.location.origin}${window.BASE_URL || ''}/assets/images/logo_alhuda_kop.png`;
@@ -434,6 +467,13 @@ function buildSuratHtml({ nomor, tglFmt, namaPelapor, jabatan, keterangan, qrImg
     const kabagJabatan = isAcc ? (row.jabatan_kabag || signer2Jabatan) : signer2Jabatan;
     const kabagName = isAcc ? (row.nama_kabag || signer2Nama) : '';
 
+    const checklist = (options, selected) => options.map(function (option) {
+        const checked = selected.includes(option);
+        return `<span class="check-option"><span class="check-box${checked ? ' checked' : ''}">${checked ? '&#10003;' : ''}</span>${esc(option)}</span>`;
+    }).join('');
+    const dateOnly = (value) => value ? String(value).slice(0, 10) : '';
+    const actionDate = (value) => value ? formatTglIndo(dateOnly(value)) : '—';
+
     return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -441,81 +481,101 @@ function buildSuratHtml({ nomor, tglFmt, namaPelapor, jabatan, keterangan, qrImg
 <title>Surat Kerusakan #${id}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #111; background: #fff; padding: 20mm 25mm; }
-  .kop { position: relative; display: flex; align-items: center; justify-content: center; min-height: 96px; border-bottom: 3px double #00288e; padding: 0 0 12px 82px; margin-bottom: 16px; text-align: center; }
-  .kop-logo { position: absolute; left: 0; top: 0; width: 70px; height: 82px; object-fit: contain; }
-  .kop-text { width: 100%; text-align: center; }
-  .kop-text h1 { font-size: 16pt; color: #00288e; font-weight: bold; letter-spacing: 0.5px; margin-bottom: 4px; }
-  .kop-text p { font-size: 9.5pt; color: #444; line-height: 1.4; }
-  .judul { text-align: center; margin: 18px 0 10px; }
-  .judul h2 { font-size: 14pt; text-decoration: underline; letter-spacing: 1px; }
-  .judul .nomor { font-size: 10.5pt; margin-top: 4px; }
-  .tgl-right { text-align: right; font-size: 11pt; margin-bottom: 14px; }
-  .pembuka { margin-bottom: 14px; font-size: 11.5pt; line-height: 1.7; }
-  table.detail { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11.5pt; }
-  table.detail td { padding: 5px 10px; vertical-align: top; }
-  table.detail td:first-child { width: 38%; font-weight: 600; }
-  table.detail td:nth-child(2) { width: 4%; }
-  .keterangan-box { border: 1px solid #aaa; border-radius: 4px; padding: 10px 14px; margin-bottom: 18px; font-size: 11.5pt; min-height: 48px; font-style: italic; color: #333; }
-  .ttd-section { display: flex; justify-content: space-between; margin-top: 20px; gap: 60px; align-items: flex-start; }
-  .ttd-block { text-align: center; min-width: 180px; }
-  .ttd-block .ttd-date { font-size: 11pt; margin-bottom: 6px; text-align: start; }
-  .ttd-block .ttd-date-placeholder { font-size: 11pt; margin-bottom: 6px; visibility: hidden; text-align: start; }
-  .ttd-block .ttd-title { font-size: 11pt; font-weight: 600; margin-bottom: 4px; text-align: start; }
-  .ttd-block .ttd-jabatan { font-size: 10pt; color: #222; margin-bottom: 8px; min-height: 20px; text-align: start; }
-  .ttd-block .qr-wrap { border: 1px solid #ccc; border-radius: 8px; padding: 6px; display: inline-block; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-  .ttd-block .qr-wrap img { display: block; width: 115px; height: 115px; }
-  .ttd-block .ttd-name { margin-top: 8px; font-size: 10.5pt; border-top: 1px solid #555; padding-top: 4px; min-width: 160px; font-weight: bold; }
-  .footer-note { margin-top: 28px; font-size: 9pt; color: #666; border-top: 1px solid #ddd; padding-top: 8px; }
-  /* Pratinjau di layar (iframe): padding lebih kecil agar tidak terlalu wrap. */
-  @media screen {
-    body { background: #fff; padding: 14px 18px; }
-    .ttd-block .qr-wrap img { width: 100px; height: 100px; }
-  }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #111; background: #fff; padding: 10mm 12mm; }
+  .sheet { width: 100%; border: 1px solid #777; padding: 6px; }
+  .kop { position: relative; min-height: 46px; display: flex; align-items: center; justify-content: center; padding: 0 60px 5px; text-align: center; }
+  .kop-logo { position: absolute; left: 0; top: 0; width: 42px; height: 44px; object-fit: contain; }
+  .kop-text { font-size: 11pt; font-weight: 700; }
+  .judul { text-align: center; padding: 5px 0 9px; border-bottom: 1px solid #777; margin-bottom: 6px; }
+  .judul .nomor { font-size: 9pt; margin-top: 3px; }
+  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; margin: 5px 2px 8px; }
+  .date-row { display: grid; grid-template-columns: 142px 10px 1fr; }
+  .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; margin-bottom: 7px; }
+  .data-row { display: grid; grid-template-columns: 98px 10px 1fr; padding: 2px 0; }
+  .section { border: 1px solid #777; margin-top: 4px; }
+  .section-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .section-pair .section { min-width: 0; }
+  .section-title { font-weight: 700; padding: 3px 5px; border-bottom: 1px solid #777; }
+  .section-content { min-height: 38px; padding: 4px; white-space: pre-wrap; }
+  .section-content.actions { min-height: 58px; }
+  .section-content.note { min-height: 30px; }
+  .job-types { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 6px; padding: 5px; }
+  .followups { display: grid; grid-template-columns: 1fr; gap: 3px 6px; padding: 5px; }
+  .check-option { display: flex; align-items: center; gap: 4px; min-height: 12px; }
+  .check-box { width: 13px; height: 13px; border: 1px solid #555; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 13px; font-size: 11px; line-height: 1; }
+  .ttd-section { display: flex; justify-content: space-between; margin: 8px 12px 0; gap: 20px; align-items: flex-start; }
+  .ttd-block { width: 42%; text-align: center; }
+  .ttd-title { margin-bottom: 3px; }
+  .ttd-jabatan { min-height: 16px; }
+  .qr-wrap { height: 58px; display: flex; align-items: center; justify-content: center; }
+  .qr-wrap img { display: block; width: 54px; height: 54px; }
+  .ttd-pending { height: 58px; display: flex; align-items: center; justify-content: center; font-size: 8pt; font-style: italic; }
+  .ttd-name { font-weight: 700; text-decoration: underline; }
+  .footer-note { margin-top: 8px; font-size: 7.5pt; color: #555; text-align: center; }
+  @media screen { body { padding: 12px; } }
   @media print {
-    body { padding: 0; }
-    @page { size: A4 portrait; margin: 15mm 20mm; }
+    body { padding: 0; font-size: 9pt; }
+    .sheet { min-height: 0; padding: 5px; }
+    @page { size: A5 landscape; margin: 6mm; }
   }
 </style>
 </head>
 <body>
 
+<main class="sheet">
 <div class="kop">
   <img src="${logoSrc}" class="kop-logo" alt="Logo RS Al-Huda" />
-  <div class="kop-text">
-    <h1>RUMAH SAKIT AL-HUDA</h1>
-    <p>Sistem Informasi Manajemen Perbaikan &amp; Kerusakan Perangkat (SIM-Perbaikan)</p>
-    <p>Jl. Raya Gambiran No. 225, Gambiran, Kab. Banyuwangi, Jawa Timur 68486</p>
-    <p>Telp: (0333) 842034 / 842038 | Email: rs_alhuda@yahoo.com | Web: www.rsalhuda.co.id</p>
-  </div>
+  <div class="kop-text">FORM SERVICE IT RS AL HUDA BANYUWANGI</div>
 </div>
-
 <div class="judul">
-  <h2>SURAT PENGANTAR KERUSAKAN BARANG</h2>
   <div class="nomor">Nomor: ${esc(nomor) || '—'}</div>
 </div>
 
-<div class="pembuka">
-  Yang bertanda tangan di bawah ini menyatakan bahwa barang/perangkat berikut telah mengalami kerusakan
-  dan perlu ditangani/dikirim ke unit terkait untuk perbaikan lebih lanjut.
+<div class="dates">
+  <div class="date-row"><span>Tanggal Pelaporan</span><span>:</span><span>${esc(formatTglIndo(dateOnly(row.tanggal)))}</span></div>
+  <div class="date-row"><span>Tanggal Mulai Pekerjaan</span><span>:</span><span>${esc(actionDate(row.first_response_at))}</span></div>
+  <div class="date-row"><span>Tanggal Selesai Pekerjaan</span><span>:</span><span>${esc(actionDate(row.resolved_at))}</span></div>
+  <div class="date-row"><span>&nbsp;</span><span></span><span></span></div>
 </div>
 
-<table class="detail">
-  <tr><td>Jenis Barang</td><td>:</td><td>${esc(row.barang)}</td></tr>
-  <tr><td>Unit / Ruangan</td><td>:</td><td>${esc(formatUnitLocation(row))}</td></tr>
-  <tr><td>No. Seri</td><td>:</td><td>${esc(row.serial_number) || '—'}</td></tr>
-  <tr><td>Tanggal Laporan</td><td>:</td><td>${esc(formatTglIndo(row.tanggal))}</td></tr>
-  <tr><td>Status Penanganan</td><td>:</td><td>${esc(row.status_penanganan)}</td></tr>
-  <tr><td>Rincian Kerusakan</td><td>:</td><td>${esc(row.kerusakan)}</td></tr>
-  <tr><td>Uraian Kegiatan</td><td>:</td><td>${esc(row.uraian)}</td></tr>
-</table>
+<div class="data-grid">
+  <div class="data-row"><span>Nama Alat</span><span>:</span><span>${esc(row.barang) || '—'}</span></div>
+  <div class="data-row"><span>Nomor Seri</span><span>:</span><span>${esc(row.serial_number) || '—'}</span></div>
+  <div class="data-row"><span>Merk / Type</span><span>:</span><span>${esc(row.tipe_barang) || '—'}</span></div>
+  <div class="data-row"><span>Ruang / Unit</span><span>:</span><span>${esc(formatUnitLocation(row)) || '—'}</span></div>
+</div>
 
-<div style="font-weight:600; margin-bottom:6px; font-size:11.5pt;">Keterangan Tambahan:</div>
-<div class="keterangan-box">${esc(keterangan) || '(tidak ada keterangan tambahan)'}</div>
+<div class="section-pair">
+  <section class="section">
+    <div class="section-title">Kerusakan:</div>
+    <div class="section-content">${esc(row.kerusakan) || '—'}</div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Tindakan Teknisi:</div>
+    <div class="section-content actions">${esc(row.uraian) || '—'}</div>
+  </section>
+</div>
+
+<section class="section">
+  <div class="section-title">Keterangan:</div>
+  <div class="section-content note">${esc(keterangan) || '—'}</div>
+</section>
+
+<div class="section-pair">
+  <section class="section">
+    <div class="section-title">Jenis Pekerjaan:</div>
+    <div class="job-types">${checklist(SURAT_JENIS_PEKERJAAN, jenisPekerjaan || [])}</div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Tindak Lanjut:</div>
+    <div class="followups">${checklist(SURAT_TINDAK_LANJUT, tindakLanjut || [])}</div>
+  </section>
+</div>
 
 <div class="ttd-section">
   <div class="ttd-block">
-    <div class="ttd-date-placeholder">&nbsp;</div>
     <div class="ttd-title">Mengetahui,</div>
     <div class="ttd-jabatan">${esc(jabatan)}</div>
     <div class="qr-wrap">
@@ -524,19 +584,19 @@ function buildSuratHtml({ nomor, tglFmt, namaPelapor, jabatan, keterangan, qrImg
     <div class="ttd-name">${esc(namaPelapor)}</div>
   </div>
   <div class="ttd-block">
-    <div class="ttd-date">Banyuwangi, ${esc(tglFmt)}</div>
     <div class="ttd-title">${esc(signer2Label)}</div>
     <div class="ttd-jabatan">${esc(kabagJabatan)}</div>
     ${isAcc && qrImgKabag
             ? `<div class="qr-wrap"><img src="${qrImgKabag}" alt="QR Code TTD Kabag" /></div>`
-            : `<div style="font-style:italic; color:#b45309; font-size:10pt; padding:12px 4px; min-height:115px; display:flex; align-items:center; justify-content:center; text-align:center;">Menunggu persetujuan ${esc(signer2Jabatan)}</div>`}
+            : `<div class="ttd-pending">Menunggu persetujuan ${esc(signer2Jabatan)}</div>`}
     ${kabagName ? `<div class="ttd-name">${esc(kabagName)}</div>` : ''}
   </div>
 </div>
 
 <div class="footer-note">
-  <span>*Dokumen ini diterbitkan secara digital oleh SIM-Perbaikan RS Al-Huda. Scan QR Code untuk verifikasi keabsahan.</span>
+  <span>Dokumen ini diterbitkan secara digital oleh SIM-Perbaikan RS Al-Huda. Scan QR Code untuk verifikasi tanda tangan.</span>
 </div>
+</main>
 
 </body>
 </html>`;

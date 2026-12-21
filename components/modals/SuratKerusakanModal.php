@@ -98,6 +98,24 @@ $suratUserList = $userList ?? [];
                     <label for="suratKeterangan">Keterangan Tambahan</label>
                     <textarea id="suratKeterangan" rows="3" placeholder="Catatan tambahan untuk surat (opsional)"></textarea>
                 </div>
+
+                <fieldset class="surat-checklist-group">
+                    <legend>Jenis Pekerjaan</legend>
+                    <div class="surat-checklist-options">
+                        <?php foreach (['Instalasi', 'Uji Fungsi', 'Training', 'Kalibrasi', 'Perbaikan', 'Pemeliharaan'] as $jenisPekerjaan): ?>
+                            <label><input type="checkbox" name="suratJenisPekerjaan" value="<?= htmlspecialchars($jenisPekerjaan, ENT_QUOTES) ?>" onchange="renderSuratPreview()"> <?= htmlspecialchars($jenisPekerjaan) ?></label>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
+
+                <fieldset class="surat-checklist-group">
+                    <legend>Tindak Lanjut</legend>
+                    <div class="surat-checklist-options">
+                        <?php foreach (['Penggantian spare part', 'Pengajuan barang baru', 'Dikirim ke vendor untuk perbaikan'] as $tindakLanjut): ?>
+                            <label><input type="checkbox" name="suratTindakLanjut" value="<?= htmlspecialchars($tindakLanjut, ENT_QUOTES) ?>" onchange="renderSuratPreview()"> <?= htmlspecialchars($tindakLanjut) ?></label>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
             </div>
 
             <!-- Hidden Canvas for QR Generator -->

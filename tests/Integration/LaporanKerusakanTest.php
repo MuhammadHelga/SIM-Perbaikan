@@ -145,7 +145,9 @@ final class LaporanKerusakanTest extends DatabaseTestCase
             'Staf IT',
             '001/IT/III/2026',
             '2026-03-01',
-            'Perangkat dibawa ke vendor untuk perbaikan.'
+            'Perangkat dibawa ke vendor untuk perbaikan.',
+            ['Perbaikan', 'Kalibrasi'],
+            ['Dikirim ke vendor untuk perbaikan']
         ));
 
         $row = $this->model->getById($id);
@@ -155,6 +157,8 @@ final class LaporanKerusakanTest extends DatabaseTestCase
         self::assertSame('001/IT/III/2026', $row['nomor_surat']);
         self::assertSame('2026-03-01', $row['tgl_surat']);
         self::assertSame('Perangkat dibawa ke vendor untuk perbaikan.', $row['keterangan_tambahan']);
+        self::assertSame(['Perbaikan', 'Kalibrasi'], json_decode($row['jenis_pekerjaan'], true));
+        self::assertSame(['Dikirim ke vendor untuk perbaikan'], json_decode($row['tindak_lanjut'], true));
 
         $listing = $this->model->getListing(['search' => 'Komputer Uji'], 10, 0);
         $found = null;
@@ -166,9 +170,11 @@ final class LaporanKerusakanTest extends DatabaseTestCase
         }
         self::assertNotNull($found);
         self::assertSame('Perangkat dibawa ke vendor untuk perbaikan.', $found['keterangan_tambahan']);
+        self::assertSame(['Perbaikan', 'Kalibrasi'], json_decode($found['jenis_pekerjaan'], true));
 
         $byToken = $this->model->getByVerifyToken($row['verify_token']);
         self::assertSame('Perangkat dibawa ke vendor untuk perbaikan.', $byToken['keterangan_tambahan']);
+        self::assertSame(['Dikirim ke vendor untuk perbaikan'], json_decode($byToken['tindak_lanjut'], true));
     }
 
     public function testUpdateChangesReportFieldsWithoutReplacingSurat(): void

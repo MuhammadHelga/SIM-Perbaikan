@@ -582,7 +582,9 @@ class LaporanWorkflowService
         bool $kirim,
         ?int $userId,
         string $actorName,
-        ?string $tanggalKirim = null
+        ?string $tanggalKirim = null,
+        array $jenisPekerjaan = [],
+        array $tindakLanjut = []
     ): bool {
         $laporan = $this->laporan->getById($id);
         if ($kirim && (!$laporan || !tiketBisaDikirimVendor($laporan['kategori'] ?? 'Hardware'))) {
@@ -591,7 +593,16 @@ class LaporanWorkflowService
 
         $this->conn->begin_transaction();
         try {
-            if (!$this->surat->simpanSurat($id, $nama, $jabatan, $nomor, $tglSurat, $keterangan)) {
+            if (!$this->surat->simpanSurat(
+                $id,
+                $nama,
+                $jabatan,
+                $nomor,
+                $tglSurat,
+                $keterangan,
+                $jenisPekerjaan,
+                $tindakLanjut
+            )) {
                 throw new RuntimeException('Gagal menyimpan data surat kerusakan.');
             }
 

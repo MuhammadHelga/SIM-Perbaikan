@@ -6,6 +6,9 @@
  */
 class suratKerusakanController
 {
+    private const JENIS_PEKERJAAN = ['Instalasi', 'Uji Fungsi', 'Training', 'Kalibrasi', 'Perbaikan', 'Pemeliharaan'];
+    private const TINDAK_LANJUT = ['Penggantian spare part', 'Pengajuan barang baru', 'Dikirim ke vendor untuk perbaikan'];
+
     private LaporanRepository $laporan;
     private SuratKerusakanRepository $surat;
     private LaporanWorkflowService $workflow;
@@ -25,6 +28,34 @@ class suratKerusakanController
     private function actorName(string $default = 'Pengguna'): string
     {
         return (string) ($_SESSION['nama'] ?? $_SESSION['username'] ?? $default);
+    }
+
+    private function checklist(string $field, array $allowed): ?array
+    {
+        $raw = $_POST[$field] ?? '[]';
+        if (!is_string($raw)) {
+            return null;
+        }
+
+        try {
+            $values = json_decode($raw, false, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            return null;
+        }
+
+        if (!is_array($values)) {
+            return null;
+        }
+
+        $selected = [];
+        foreach ($values as $value) {
+            if (!is_string($value) || !in_array($value, $allowed, true)) {
+                return null;
+            }
+            $selected[] = $value;
+        }
+
+        return array_values(array_unique($selected));
     }
 
     /**
@@ -64,7 +95,14 @@ class suratKerusakanController
         $tgl     = trim((string) ($_POST['tgl_surat'] ?? ''));
         $keteranganRaw = trim((string) ($_POST['keterangan'] ?? ''));
         $keterangan = $keteranganRaw === '' ? null : mb_substr($keteranganRaw, 0, 500);
+        $jenisPekerjaan = $this->checklist('jenis_pekerjaan', self::JENIS_PEKERJAAN);
+        $tindakLanjut = $this->checklist('tindak_lanjut', self::TINDAK_LANJUT);
         $mode    = (string) ($_POST['mode'] ?? 'kirim');
+
+        if ($jenisPekerjaan === null || $tindakLanjut === null) {
+            flash('error', 'Pilihan jenis pekerjaan atau tindak lanjut tidak valid.');
+            redirect($basePath . '/laporan');
+        }
 
         // Laporan harus ada.
         $laporan = $this->laporan->getById($id);
@@ -107,7 +145,10 @@ class suratKerusakanController
                 $keterangan,
                 $mode === 'kirim',
                 $this->userId(),
-                $this->actorName()
+                $this->actorName(),
+                null,
+                $jenisPekerjaan,
+                $tindakLanjut
             );
 
             flash('success', $mode === 'kirim'

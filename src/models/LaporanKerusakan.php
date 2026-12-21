@@ -206,9 +206,20 @@ class LaporanKerusakan
         string $jabatan,
         string $nomor,
         ?string $tglSurat,
-        ?string $keterangan = null
+        ?string $keterangan = null,
+        array $jenisPekerjaan = [],
+        array $tindakLanjut = []
     ) {
-        return $this->surat->simpanSurat($id, $nama, $jabatan, $nomor, $tglSurat, $keterangan);
+        return $this->surat->simpanSurat(
+            $id,
+            $nama,
+            $jabatan,
+            $nomor,
+            $tglSurat,
+            $keterangan,
+            $jenisPekerjaan,
+            $tindakLanjut
+        );
     }
 
     public function acc(int $idLaporan, int $idUser): array

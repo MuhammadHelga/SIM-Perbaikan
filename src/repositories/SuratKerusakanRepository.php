@@ -32,6 +32,8 @@ class SuratKerusakanRepository
                 s.nama_pelapor,
                 s.jabatan_pelapor,
                 s.keterangan_tambahan,
+                s.jenis_pekerjaan,
+                s.tindak_lanjut,
                 s.nomor_surat,
                 s.tgl_surat,
                 s.acc_status,
@@ -81,23 +83,39 @@ class SuratKerusakanRepository
         string $jabatan,
         string $nomor,
         ?string $tglSurat,
-        ?string $keterangan = null
+        ?string $keterangan = null,
+        array $jenisPekerjaan = [],
+        array $tindakLanjut = []
     ): bool {
         // Jaga-jaga untuk laporan lama yang belum punya baris surat.
         $this->ensureSurat((int) $id);
 
+        $jenisPekerjaanJson = json_encode($jenisPekerjaan, JSON_THROW_ON_ERROR);
+        $tindakLanjutJson = json_encode($tindakLanjut, JSON_THROW_ON_ERROR);
         $stmt = $this->conn->prepare(
             "UPDATE surat_kerusakan
              SET
                 nama_pelapor = ?,
                 jabatan_pelapor = ?,
                 keterangan_tambahan = ?,
+                jenis_pekerjaan = ?,
+                tindak_lanjut = ?,
                 nomor_surat = ?,
                 tgl_surat = ?
              WHERE id_laporan = ?"
         );
 
-        $stmt->bind_param("sssssi", $nama, $jabatan, $keterangan, $nomor, $tglSurat, $id);
+        $stmt->bind_param(
+            "sssssssi",
+            $nama,
+            $jabatan,
+            $keterangan,
+            $jenisPekerjaanJson,
+            $tindakLanjutJson,
+            $nomor,
+            $tglSurat,
+            $id
+        );
 
         return $stmt->execute();
     }

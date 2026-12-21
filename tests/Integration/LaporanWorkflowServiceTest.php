@@ -245,12 +245,16 @@ final class LaporanWorkflowServiceTest extends DatabaseTestCase
             true,
             $userId,
             'Teknisi Workflow',
-            '2026-03-02'
+            '2026-03-02',
+            ['Perbaikan'],
+            ['Penggantian spare part']
         ));
 
         $row = $this->laporanRepo->getById($id);
         self::assertSame('Budi Santoso', $row['nama_pelapor']);
         self::assertSame('Keterangan pertama', $row['keterangan_tambahan']);
+        self::assertSame(['Perbaikan'], json_decode($row['jenis_pekerjaan'], true));
+        self::assertSame(['Penggantian spare part'], json_decode($row['tindak_lanjut'], true));
         self::assertSame('dikirim', $row['kirim_status']);
         self::assertSame(2, count($this->historyRepo->getHistory($id)));
 
