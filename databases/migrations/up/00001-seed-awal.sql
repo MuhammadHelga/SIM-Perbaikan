@@ -2,7 +2,7 @@
 -- Password user 'admin' = admin123 (hash bcrypt, PASSWORD_DEFAULT)
 
 INSERT INTO users (public_id, nama, username, password_hash, role)
-VALUES (UUID(), 'Administrator', 'admin',
+VALUES (UUID(), 'Kiki Indrawan, Amd', 'admin',
         '$2y$12$qDKH2xWDRU7MMQau.pruLOxcuarjj3t/F96/9InOkqfSzxBDbcWRy',
         'admin');
 

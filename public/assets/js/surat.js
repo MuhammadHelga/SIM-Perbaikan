@@ -483,9 +483,9 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #111; background: #fff; padding: 10mm 12mm; }
   .sheet { width: 100%; border: 1px solid #777; padding: 6px; }
-  .kop { position: relative; min-height: 46px; display: flex; align-items: center; justify-content: center; padding: 0 60px 5px; text-align: center; }
-  .kop-logo { position: absolute; left: 0; top: 0; width: 42px; height: 44px; object-fit: contain; }
-  .kop-text { font-size: 11pt; font-weight: 700; }
+  .kop { min-height: 46px; display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; align-items: center; padding: 0 8px 5px; text-align: center; }
+  .kop-logo { grid-column: 1; justify-self: center; width: 36px; height: 36px; object-fit: contain; }
+  .kop-text { grid-column: 2; font-size: 11pt; font-weight: 700; }
   .judul { text-align: center; padding: 5px 0 9px; border-bottom: 1px solid #777; margin-bottom: 6px; }
   .judul .nomor { font-size: 9pt; margin-top: 3px; }
   .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; margin: 5px 2px 8px; }
@@ -514,9 +514,10 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
   .footer-note { margin-top: 8px; font-size: 7.5pt; color: #555; text-align: center; }
   @media screen { body { padding: 12px; } }
   @media print {
-    body { padding: 0; font-size: 9pt; }
-    .sheet { min-height: 0; padding: 5px; }
-    @page { size: A5 landscape; margin: 6mm; }
+    @page { size: 210mm 148mm; margin: 0; }
+    html, body { width: 210mm; height: 148mm; margin: 0; padding: 0; }
+    body { font-size: 9pt; }
+    .sheet { width: 202mm; min-height: 140mm; margin: 4mm auto; padding: 6mm; }
   }
 </style>
 </head>
