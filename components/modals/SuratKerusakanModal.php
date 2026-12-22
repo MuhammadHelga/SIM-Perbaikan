@@ -118,8 +118,17 @@ $suratUserList = array_values(array_filter(
                         <?php foreach (['Penggantian spare part', 'Pengajuan barang baru', 'Dikirim ke vendor untuk perbaikan'] as $tindakLanjut): ?>
                             <label><input type="checkbox" name="suratTindakLanjut" value="<?= htmlspecialchars($tindakLanjut, ENT_QUOTES) ?>" onchange="renderSuratPreview()"> <?= htmlspecialchars($tindakLanjut) ?></label>
                         <?php endforeach; ?>
+                        <label><input type="checkbox" name="suratTindakLanjut" value="Lainnya" onchange="onSuratTindakLanjutChange()"> Lainnya</label>
                     </div>
                 </fieldset>
+
+                <div class="surat-group surat-lainnya-group" id="suratTindakLanjutLainnyaGroup" hidden>
+                    <label for="suratTindakLanjutLainnya">Tindak Lanjut Lainnya</label>
+                    <div class="surat-input-wrap">
+                        <span class="material-symbols-outlined">edit_note</span>
+                        <input type="text" id="suratTindakLanjutLainnya" maxlength="120" placeholder="Tulis tindak lanjut lainnya..." oninput="renderSuratPreview()">
+                    </div>
+                </div>
             </div>
 
             <!-- Hidden Canvas for QR Generator -->

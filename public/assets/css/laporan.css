@@ -1291,6 +1291,14 @@ main.page-wrap {
   accent-color: #00288e;
 }
 
+.surat-lainnya-group {
+  margin-top: -4px;
+}
+
+.surat-lainnya-group[hidden] {
+  display: none;
+}
+
 /* Info box */
 .surat-info-box {
   display: flex;

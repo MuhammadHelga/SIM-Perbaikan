@@ -38,6 +38,61 @@ function getSuratChecklist(name) {
         .map(function (input) { return input.value; });
 }
 
+function syncSuratTindakLanjutLainnya() {
+    const other = document.querySelector('input[name="suratTindakLanjut"][value="Lainnya"]');
+    const group = document.getElementById('suratTindakLanjutLainnyaGroup');
+    const input = document.getElementById('suratTindakLanjutLainnya');
+    const active = Boolean(other && other.checked);
+    if (group) group.hidden = !active;
+    if (input) input.disabled = !active;
+}
+
+function onSuratTindakLanjutChange() {
+    syncSuratTindakLanjutLainnya();
+    const other = document.querySelector('input[name="suratTindakLanjut"][value="Lainnya"]');
+    const input = document.getElementById('suratTindakLanjutLainnya');
+    if (other && other.checked && input) input.focus();
+    renderSuratPreview();
+}
+
+function setSuratTindakLanjut(values) {
+    const selected = suratSelectionValues(values);
+    const standard = new Set(SURAT_TINDAK_LANJUT);
+    const custom = selected.find(function (v) { return !standard.has(v) && v !== 'Lainnya'; }) || '';
+    const hasOther = selected.some(function (v) { return !standard.has(v) && v !== 'Lainnya'; })
+        || selected.includes('Lainnya');
+
+    document.querySelectorAll('input[name="suratTindakLanjut"]').forEach(function (input) {
+        if (input.value === 'Lainnya') {
+            input.checked = hasOther;
+        } else {
+            input.checked = selected.includes(input.value);
+        }
+    });
+
+    const customInput = document.getElementById('suratTindakLanjutLainnya');
+    if (customInput) customInput.value = custom;
+    syncSuratTindakLanjutLainnya();
+}
+
+function getSuratTindakLanjut() {
+    const selected = Array.from(document.querySelectorAll('input[name="suratTindakLanjut"]:checked'))
+        .map(function (input) { return input.value; })
+        .filter(function (value) { return value !== 'Lainnya'; });
+    const other = document.querySelector('input[name="suratTindakLanjut"][value="Lainnya"]');
+    const input = document.getElementById('suratTindakLanjutLainnya');
+    if (other && other.checked && input) {
+        const custom = input.value.trim();
+        if (custom !== '') selected.push(custom);
+    }
+    return selected;
+}
+
+function isSuratTindakLanjutLainnyaChecked() {
+    const other = document.querySelector('input[name="suratTindakLanjut"][value="Lainnya"]');
+    return Boolean(other && other.checked);
+}
+
 /**
  * Buat string teks TTE multi-baris standar RS Al-Huda
  * Contoh hasil scan HP:
@@ -290,7 +345,7 @@ function openSuratModal(id, isReprint = false) {
     }
     document.getElementById('suratKeterangan').value = row.keterangan_tambahan || '';
     setSuratChecklist('suratJenisPekerjaan', row.jenis_pekerjaan);
-    setSuratChecklist('suratTindakLanjut', row.tindak_lanjut);
+    setSuratTindakLanjut(row.tindak_lanjut);
 
     // Render QR Code TTE standar RS Al-Huda (Opsi 1: Plain Text)
     _suratQrPelapor = '';
@@ -354,7 +409,7 @@ function renderSuratPreview() {
     const jabatan = fieldValue('suratJabatan') || (row.jabatan_pelapor || '');
     const keterangan = fieldValue('suratKeterangan');
     const jenisPekerjaan = getSuratChecklist('suratJenisPekerjaan');
-    const tindakLanjut = getSuratChecklist('suratTindakLanjut');
+    const tindakLanjut = getSuratTindakLanjut();
     const canvas = document.getElementById('suratQrCanvas');
     const qrImg = _suratQrPelapor || (canvas ? canvas.toDataURL('image/png') : '');
     const qrImgKabag = _suratQrKabag;
@@ -438,7 +493,7 @@ function cetakSurat() {
     const nomor = document.getElementById('suratNomor') ? document.getElementById('suratNomor').value.trim() : '';
     const keterangan = document.getElementById('suratKeterangan') ? document.getElementById('suratKeterangan').value.trim() : '';
     const jenisPekerjaan = getSuratChecklist('suratJenisPekerjaan');
-    const tindakLanjut = getSuratChecklist('suratTindakLanjut');
+    const tindakLanjut = getSuratTindakLanjut();
     const isReprint = _suratIsReprint;
 
     const suratRow = findLaporanById(_suratCurrentId);
@@ -448,6 +503,12 @@ function cetakSurat() {
     if (!namaPelapor) { alert('Nama Pelapor wajib diisi.'); if (document.getElementById('suratNamaPelapor')) document.getElementById('suratNamaPelapor').focus(); return; }
     if (!jabatan) { alert('Jabatan/Bagian wajib diisi.'); if (document.getElementById('suratJabatan')) document.getElementById('suratJabatan').focus(); return; }
     if (!tglSurat) { alert('Tanggal Surat wajib diisi.'); if (document.getElementById('suratTglSurat')) document.getElementById('suratTglSurat').focus(); return; }
+    const lainnyaInput = document.getElementById('suratTindakLanjutLainnya');
+    if (isSuratTindakLanjutLainnyaChecked() && lainnyaInput && lainnyaInput.value.trim() === '') {
+        alert('Tindak lanjut lainnya wajib diisi.');
+        lainnyaInput.focus();
+        return;
+    }
     namaPelapor = namaPelapor || 'Petugas Unit IT';
     jabatan = jabatan || 'Penanggung Jawab / Staf IT';
     tglSurat = tglSurat || new Date().toISOString().slice(0, 10);
@@ -509,6 +570,8 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
         return `<span class="check-option"><span class="check-box${checked ? ' checked' : ''}">${checked ? '&#10003;' : ''}</span>${esc(option)}</span>`;
     };
     const checklist = (options, selected) => options.map((option) => checklistItem(option, selected)).join('');
+    const customTindak = (tindakLanjut || []).find((item) => SURAT_TINDAK_LANJUT.indexOf(item) === -1) || '';
+    const tindakOptions = [...SURAT_TINDAK_LANJUT, customTindak || 'Lainnya'];
     const dateOnly = (value) => value ? String(value).slice(0, 10) : '';
     const actionDate = (value) => value ? formatTglIndo(dateOnly(value)) : '—';
 
@@ -559,8 +622,9 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
   .damage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 4px; }
   .box--keterangan { margin-bottom: 4px; }
   .followup-block { margin-bottom: 2px; }
-  .followup-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 2px 18px; }
-  .followup-dots { border-bottom: 1px dotted #333; margin: 0 8px 4px 17px; height: 1px; align-self: end; }
+  .followup-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 2px 18px; }
+  .followup-grid .check-option { min-width: 0; white-space: normal; align-items: flex-start; }
+  .followup-grid .check-box { margin-top: 2px; }
   .signatures { display: flex; justify-content: space-between; gap: 24px; margin: auto 24px 0; padding-top: 3px; align-items: flex-start; }
   .sig-block { width: 44%; text-align: center; }
   .sig-title, .sig-jabatan { line-height: 1.3; min-height: 12px; }
@@ -574,10 +638,10 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
     .sheet { margin: 0 auto; }
   }
   @media print {
-    @page { size: 210mm 148mm; margin: 4mm; }
+    @page { margin: 4mm; }
     html, body { width: auto; height: auto; min-height: 0; margin: 0; padding: 0; }
     body { font-size: 8.6pt; }
-    .sheet { width: 100%; min-height: 136mm; margin: 0; padding: 3.5mm 4.5mm; }
+    .sheet { width: 202mm; max-width: 100%; min-height: 136mm; margin: 0 auto; padding: 3.5mm 4.5mm; }
   }
 </style>
 </head>
@@ -634,8 +698,7 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
 <section class="followup-block">
   <div class="followup-title">Tindak Lanjut :</div>
   <div class="followup-grid">
-    ${checklist(SURAT_TINDAK_LANJUT, tindakLanjut || [])}
-    <span class="followup-dots" aria-hidden="true"></span>
+    ${checklist(tindakOptions, tindakLanjut || [])}
   </div>
 </section>
 

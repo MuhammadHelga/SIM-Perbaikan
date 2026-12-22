@@ -46,7 +46,7 @@ class suratKerusakanController
         return (string) ($_SESSION['nama'] ?? $_SESSION['username'] ?? $default);
     }
 
-    private function checklist(string $field, array $allowed): ?array
+    private function checklist(string $field, array $allowed, bool $allowCustom = false): ?array
     {
         $raw = $_POST[$field] ?? '[]';
         if (!is_string($raw)) {
@@ -64,11 +64,28 @@ class suratKerusakanController
         }
 
         $selected = [];
+        $custom = [];
         foreach ($values as $value) {
-            if (!is_string($value) || !in_array($value, $allowed, true)) {
+            if (!is_string($value)) {
                 return null;
             }
-            $selected[] = $value;
+            $value = trim($value);
+            if (in_array($value, $allowed, true)) {
+                $selected[] = $value;
+                continue;
+            }
+            if (!$allowCustom || $value === '' || mb_strlen($value) > 120
+                || strcasecmp($value, 'Lainnya') === 0) {
+                return null;
+            }
+            $custom[] = $value;
+        }
+
+        if (count($custom) > 1) {
+            return null;
+        }
+        if ($custom) {
+            $selected[] = $custom[0];
         }
 
         return array_values(array_unique($selected));
@@ -112,7 +129,7 @@ class suratKerusakanController
         $keteranganRaw = trim((string) ($_POST['keterangan'] ?? ''));
         $keterangan = $keteranganRaw === '' ? null : mb_substr($keteranganRaw, 0, 500);
         $jenisPekerjaan = $this->checklist('jenis_pekerjaan', self::JENIS_PEKERJAAN);
-        $tindakLanjut = $this->checklist('tindak_lanjut', self::TINDAK_LANJUT);
+        $tindakLanjut = $this->checklist('tindak_lanjut', self::TINDAK_LANJUT, true);
         $mode    = (string) ($_POST['mode'] ?? 'kirim');
 
         if ($jenisPekerjaan === null || $tindakLanjut === null) {
