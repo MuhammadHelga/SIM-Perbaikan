@@ -110,6 +110,51 @@
     pointer-events: none;
 }
 
+.input-icon-wrapper .password-input {
+    padding-right: 44px;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.password-toggle:hover {
+    background: rgba(100, 116, 139, 0.12);
+    color: var(--primary, #00288e);
+}
+
+.password-toggle:focus-visible {
+    outline: 2px solid var(--primary, #00288e);
+    outline-offset: 1px;
+}
+
+.password-toggle .material-symbols-outlined {
+    font-size: 20px;
+}
+
+[data-theme='dark'] .password-toggle {
+    color: var(--muted);
+}
+
+[data-theme='dark'] .password-toggle:hover {
+    background: #334155;
+    color: var(--text);
+}
+
 .form-body input,
 .form-body select,
 .form-body textarea {

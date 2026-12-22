@@ -201,7 +201,10 @@ require BASE_PATH . '/components/layout/header.php';
                     <label for="user-password">Password</label>
                     <div class="input-icon-wrapper">
                         <span class="material-symbols-outlined field-icon">lock</span>
-                        <input type="password" id="user-password" name="password" placeholder="Minimal 6 karakter" minlength="6" autocomplete="new-password">
+                        <input type="password" id="user-password" name="password" class="password-input" placeholder="Minimal 6 karakter" minlength="6" autocomplete="new-password">
+                        <button type="button" class="password-toggle" id="toggleUserPassword" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">
+                            <span class="material-symbols-outlined" id="toggleUserPasswordIcon">visibility</span>
+                        </button>
                     </div>
                     <small id="userPasswordHint" style="display:block; margin-top:6px; color:#777; font-size:12px;"></small>
                 </div>

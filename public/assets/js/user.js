@@ -1,8 +1,40 @@
+document.addEventListener('DOMContentLoaded', function () {
+    const toggle = document.getElementById('toggleUserPassword');
+    const input = document.getElementById('user-password');
+    const icon = document.getElementById('toggleUserPasswordIcon');
+    if (!toggle || !input || !icon) return;
+
+    toggle.addEventListener('click', function () {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        icon.textContent = show ? 'visibility_off' : 'visibility';
+        toggle.classList.toggle('is-active', show);
+        toggle.setAttribute('aria-pressed', String(show));
+        toggle.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+        toggle.setAttribute('title', show ? 'Sembunyikan password' : 'Tampilkan password');
+    });
+});
+
+function resetUserPasswordVisibility() {
+    const input = document.getElementById('user-password');
+    const toggle = document.getElementById('toggleUserPassword');
+    const icon = document.getElementById('toggleUserPasswordIcon');
+    if (input) input.type = 'password';
+    if (icon) icon.textContent = 'visibility';
+    if (toggle) {
+        toggle.classList.remove('is-active');
+        toggle.setAttribute('aria-pressed', 'false');
+        toggle.setAttribute('aria-label', 'Tampilkan password');
+        toggle.setAttribute('title', 'Tampilkan password');
+    }
+}
+
 function openUserModal() {
     const form = document.getElementById('form-user');
     form.reset();
     document.getElementById('user-id').value = '';
     form.action = (window.BASE_URL || '') + '/user/simpan';
+    resetUserPasswordVisibility();
 
     const passwordInput = document.getElementById('user-password');
     passwordInput.required = true;
@@ -18,6 +50,7 @@ function openUserModal() {
 
 function openUserEdit(btn) {
     const form = document.getElementById('form-user');
+    resetUserPasswordVisibility();
 
     document.getElementById('user-id').value       = btn.dataset.id || '';
     document.getElementById('user-nama').value     = btn.dataset.nama || '';

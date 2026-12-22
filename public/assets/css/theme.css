@@ -590,8 +590,14 @@ html.theme-transition .alokasi-card {
 }
 
 [data-theme='dark'] .surat-group label,
-[data-theme='dark'] .surat-ttd-label {
+[data-theme='dark'] .surat-ttd-label,
+[data-theme='dark'] .surat-checklist-group legend,
+[data-theme='dark'] .surat-checklist-options label {
   color: var(--text);
+}
+
+[data-theme='dark'] .surat-checklist-group {
+  border-color: var(--border);
 }
 
 [data-theme='dark'] .surat-input-wrap,
