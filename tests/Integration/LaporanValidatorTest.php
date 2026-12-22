@@ -39,7 +39,6 @@ final class LaporanValidatorTest extends DatabaseTestCase
             'rincian_kerusakan' => 'Rusak ringan',
             'uraian_kegiatan' => '',
             'status' => 'Pending',
-            'prioritas' => 'Sedang',
         ], $overrides);
     }
 
@@ -181,7 +180,6 @@ final class LaporanValidatorTest extends DatabaseTestCase
             'rincian_kerusakan' => str_repeat('R', 301),
             'uraian_kegiatan' => str_repeat('U', 501),
             'status' => 'Status Aneh',
-            'prioritas' => 'Sangat Tinggi',
         ]), null, true);
 
         self::assertContains('Rincian kerusakan maksimal 300 karakter.', $errors);
@@ -189,7 +187,6 @@ final class LaporanValidatorTest extends DatabaseTestCase
         self::assertContains('No seri maksimal 50 karakter.', $errors);
         self::assertContains('Tipe barang maksimal 80 karakter.', $errors);
         self::assertContains('Status penanganan tidak valid.', $errors);
-        self::assertContains('Prioritas tidak valid.', $errors);
     }
 
     public function testWaktuKejadianOverridesTanggalAndRejectsInvalidValue(): void

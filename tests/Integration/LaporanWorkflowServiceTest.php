@@ -92,7 +92,6 @@ final class LaporanWorkflowServiceTest extends DatabaseTestCase
             'rincian' => 'Rusak untuk uji workflow',
             'uraian' => '',
             'status' => 'Pending',
-            'prioritas' => 'Sedang',
         ], $overrides);
     }
 
@@ -113,7 +112,6 @@ final class LaporanWorkflowServiceTest extends DatabaseTestCase
         self::assertSame('Laporan dibuat', $history[0]['aksi']);
         self::assertSame('Admin Workflow', $history[0]['actor_name']);
         self::assertStringContainsString('status Pending', $history[0]['detail']);
-        self::assertStringContainsString('prioritas Sedang', $history[0]['detail']);
         self::assertStringContainsString('2026-03-10 09:00:00', $history[0]['detail']);
 
         $stmt = $this->conn->prepare(
@@ -134,7 +132,6 @@ final class LaporanWorkflowServiceTest extends DatabaseTestCase
 
         $data = $this->dataValid([
             'status' => 'Proses',
-            'prioritas' => 'Tinggi',
             'rincian' => 'Rusak setelah diperbarui',
         ]);
 
@@ -142,14 +139,13 @@ final class LaporanWorkflowServiceTest extends DatabaseTestCase
 
         $row = $this->laporanRepo->getById($id);
         self::assertSame('Proses', $row['status_penanganan']);
-        self::assertSame('Tinggi', $row['prioritas']);
+        self::assertSame('Sedang', $row['prioritas']);
         self::assertSame('Rusak setelah diperbarui', $row['rincian_kerusakan']);
 
         $history = $this->historyRepo->getHistory($id);
         self::assertCount(1, $history);
         self::assertSame('Laporan diperbarui', $history[0]['aksi']);
         self::assertStringContainsString('Status penanganan: Pending → Proses', $history[0]['detail']);
-        self::assertStringContainsString('Prioritas: Sedang → Tinggi', $history[0]['detail']);
         self::assertStringContainsString('Rincian kerusakan:', $history[0]['detail']);
 
         $stmt = $this->conn->prepare(
@@ -176,7 +172,6 @@ final class LaporanWorkflowServiceTest extends DatabaseTestCase
             'rincian' => $existing['rincian_kerusakan'],
             'uraian' => (string) $existing['uraian_kegiatan'],
             'status' => $existing['status_penanganan'],
-            'prioritas' => $existing['prioritas'],
         ]);
 
         self::assertTrue($this->workflow->perbaruiLaporan($id, $data, $existing, null, 'Pengguna'));

@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     const filterForm = document.getElementById('filterForm');
     if (filterForm) {
-        ['periode', 'filterStatus', 'filterAcc', 'filterKategori', 'filterTeknisi'].forEach(function (id) {
+        ['periode', 'filterStatus', 'filterAcc', 'filterKategori'].forEach(function (id) {
             const el = document.getElementById(id);
             if (el) el.addEventListener('change', () => filterForm.requestSubmit());
         });
@@ -48,12 +48,8 @@ document.addEventListener('DOMContentLoaded', function () {
     initCustomSelect('jenis_poli', { searchable: false });
     initCustomSelect('kategori', { searchable: false });
 
-    const btnSimpanTeknisi = document.getElementById('btnSimpanTeknisi');
-    if (btnSimpanTeknisi) btnSimpanTeknisi.addEventListener('click', simpanPenugasanTeknisi);
     const btnKirimKomentar = document.getElementById('btnKirimKomentar');
     if (btnKirimKomentar) btnKirimKomentar.addEventListener('click', kirimKomentar);
-    const btnSimpanPrioritas = document.getElementById('btnSimpanPrioritas');
-    if (btnSimpanPrioritas) btnSimpanPrioritas.addEventListener('click', simpanPrioritasTiket);
     const btnMulaiProses = document.getElementById('btnMulaiProses');
     if (btnMulaiProses) btnMulaiProses.addEventListener('click', function () {
         const id = currentReportId();
@@ -151,14 +147,6 @@ function openDetailModal(id) {
     setFormMode('view', id);
     setRecordedAt(row.created_at || null);
 
-    const teknisiSelect = document.getElementById('laporanTeknisiSelect');
-    if (teknisiSelect) {
-        teknisiSelect.value = row.id_teknisi ? String(row.id_teknisi) : '';
-    }
-    const prioritasSelect = document.getElementById('laporanPrioritasSelect');
-    if (prioritasSelect) {
-        prioritasSelect.value = row.prioritas || 'Sedang';
-    }
     updateTicketActionButtons(row);
 
     openModal('modal-form-laporan');
@@ -390,26 +378,6 @@ function bukaKembaliTiket() {
         onConfirm: function () {
             postAction((window.BASE_URL || '') + '/laporan/buka/' + id);
         }
-    });
-}
-
-function simpanPrioritasTiket() {
-    const id = currentReportId();
-    const select = document.getElementById('laporanPrioritasSelect');
-    if (!id || !select) return;
-
-    postAction((window.BASE_URL || '') + '/laporan/prioritas/' + id, {
-        prioritas: select.value
-    });
-}
-
-function simpanPenugasanTeknisi() {
-    const id = currentReportId();
-    const select = document.getElementById('laporanTeknisiSelect');
-    if (!id || !select) return;
-
-    postAction((window.BASE_URL || '') + '/laporan/teknisi/' + id, {
-        teknisi_id: select.value
     });
 }
 

@@ -73,9 +73,9 @@ class StatistikRepository
         return $this->countWhere("AND status_penanganan = 'Selesai'", $tahun, $bulan);
     }
 
-    public function countKritis(?int $tahun = null, ?int $bulan = null): int
+    public function countPending(?int $tahun = null, ?int $bulan = null): int
     {
-        return $this->countWhere("AND prioritas = 'Tinggi' AND status_penanganan <> 'Selesai'", $tahun, $bulan);
+        return $this->countWhere("AND status_penanganan = 'Pending'", $tahun, $bulan);
     }
 
     public function countPeriode(int $tahun, ?int $bulan = null): int

@@ -71,7 +71,7 @@ final class DashboardRuangServiceTest extends DatabaseTestCase
         self::assertSame(3, $data['total']);
         self::assertSame(2, $data['dalam']);
         self::assertSame(1, $data['selesai']);
-        self::assertSame(1, $data['kritis']);
+        self::assertSame(1, $data['pending']);
         self::assertSame(33, $data['solveRate']);
         self::assertNull($data['delta']);
         self::assertSame(2035, $data['tahun']);

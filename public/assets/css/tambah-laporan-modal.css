@@ -538,14 +538,9 @@
     }
 }
 
-/* Ticketing: penugasan teknisi & komentar */
-#laporanAssignRow[hidden],
+/* Ticketing: komentar & aksi petugas IT */
 .laporan-comments[hidden] {
     display: none;
-}
-
-.laporan-assign-action {
-    justify-content: flex-end;
 }
 
 .laporan-ticket-actions[hidden] {

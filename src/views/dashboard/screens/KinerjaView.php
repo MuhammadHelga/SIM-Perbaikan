@@ -1,6 +1,6 @@
 <?php
 /**
- * Dashboard Kinerja Layanan IT (SLA, MTTR, beban teknisi, tiket perlu perhatian).
+ * Dashboard Kinerja Layanan IT (SLA, MTTR, status tiket, tiket perlu perhatian).
  *
  * @var array<string,mixed> $kinerja hasil KinerjaService::getData()
  */
@@ -14,12 +14,11 @@ $sla = $kinerja['sla'] ?? [
     'response_persen' => null, 'resolution_persen' => null, 'overdue_aktif' => 0,
 ];
 $target = $kinerja['target'] ?? [
-    'response_jam' => ['Tinggi' => 2, 'Sedang' => 8, 'Rendah' => 24],
-    'resolusi_hari' => ['Tinggi' => 2, 'Sedang' => 5, 'Rendah' => 7],
+    'response_jam' => 8,
+    'resolusi_hari' => 5,
 ];
 $trend = $kinerja['trend'] ?? ['labels' => [], 'masuk' => [], 'selesai' => []];
 $kategori = $kinerja['kategori'] ?? ['labels' => [], 'data' => []];
-$teknisiList = $kinerja['teknisi'] ?? [];
 $perhatian = $kinerja['perhatian'] ?? [];
 
 $periode = (string) ($kinerja['periode'] ?? '30');
@@ -66,8 +65,6 @@ $layoutStyles = [
 ];
 $layoutScripts = ['js/kinerja.js'];
 require BASE_PATH . '/components/layout/header.php';
-
-$prioritasList = ['Tinggi', 'Sedang', 'Rendah'];
 ?>
     <main class="container kinerja-page">
         <div class="kinerja-head">
@@ -136,7 +133,7 @@ $prioritasList = ['Tinggi', 'Sedang', 'Rendah'];
             <div class="kinerja-card-head">
                 <div>
                     <h2>Kepatuhan SLA</h2>
-                    <p>Target respons &amp; penyelesaian berdasarkan prioritas tiket (jam/hari kalender).</p>
+                    <p>Target respons &amp; penyelesaian untuk semua tiket (jam/hari kalender).</p>
                 </div>
             </div>
             <div class="kinerja-sla-grid">
@@ -157,13 +154,11 @@ $prioritasList = ['Tinggi', 'Sedang', 'Rendah'];
                     <p>Dari <?= (int) $summary['resolusi_terukur'] ?> tiket selesai dengan waktu penyelesaian tercatat.</p>
                 </div>
                 <div class="kinerja-target-list">
-                    <?php foreach ($prioritasList as $pr): ?>
-                        <div class="kinerja-target-item">
-                            <span class="kinerja-priority kinerja-priority--<?= strtolower($pr) ?>">Prioritas <?= htmlspecialchars($pr, ENT_QUOTES, 'UTF-8') ?></span>
-                            <span>Respons ≤ <?= (int) ($target['response_jam'][$pr] ?? 0) ?> jam</span>
-                            <span>Penyelesaian ≤ <?= (int) ($target['resolusi_hari'][$pr] ?? 0) ?> hari</span>
-                        </div>
-                    <?php endforeach; ?>
+                    <div class="kinerja-target-item">
+                        <span class="kinerja-priority kinerja-priority--sedang">Target SLA</span>
+                        <span>Respons ≤ <?= (int) ($target['response_jam'] ?? 8) ?> jam</span>
+                        <span>Penyelesaian ≤ <?= (int) ($target['resolusi_hari'] ?? 5) ?> hari</span>
+                    </div>
                 </div>
             </div>
         </section>
@@ -197,48 +192,44 @@ $prioritasList = ['Tinggi', 'Sedang', 'Rendah'];
             <section class="kinerja-card">
                 <div class="kinerja-card-head">
                     <div>
-                        <h2>Beban Kerja Teknisi</h2>
-                        <p>Jumlah tiket dan kecepatan penyelesaian per teknisi pada periode ini.</p>
+                        <h2>Ringkasan Status Tiket</h2>
+                        <p>Jumlah tiket berdasarkan status penanganan pada periode ini.</p>
                     </div>
                 </div>
                 <div class="kinerja-table-wrap">
                     <table class="kinerja-table">
                         <thead>
                             <tr>
-                                <th>Teknisi</th>
-                                <th class="num">Total</th>
-                                <th class="num">Aktif</th>
-                                <th class="num">Selesai</th>
-                                <th>Rata-rata Penyelesaian</th>
-                                <th class="num">SLA Selesai</th>
+                                <th>Status</th>
+                                <th class="num">Jumlah</th>
+                                <th class="num">Persentase</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php if (!$teknisiList): ?>
-                                <tr><td colspan="6" class="kinerja-empty">Belum ada data tiket pada periode ini.</td></tr>
-                            <?php endif; ?>
-                            <?php foreach ($teknisiList as $tk): ?>
-                                <tr class="<?= (int) $tk['id'] === 0 ? 'is-unassigned' : '' ?>">
-                                    <td>
-                                        <?php if ((int) $tk['id'] === 0): ?>
-                                            <span class="kinerja-unassigned-label"><?= htmlspecialchars((string) $tk['nama'], ENT_QUOTES, 'UTF-8') ?></span>
-                                        <?php else: ?>
-                                            <?= htmlspecialchars((string) $tk['nama'], ENT_QUOTES, 'UTF-8') ?>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td class="num"><?= (int) $tk['total'] ?></td>
-                                    <td class="num"><?= (int) $tk['aktif'] ?></td>
-                                    <td class="num"><?= (int) $tk['selesai'] ?></td>
-                                    <td><?= htmlspecialchars($formatDurasi($tk['avg_resolusi_jam'] !== null ? (float) $tk['avg_resolusi_jam'] : null), ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td class="num">
-                                        <?php if ($tk['sla_resolusi_persen'] === null): ?>
-                                            <span class="kinerja-sla-pill is-muted">—</span>
-                                        <?php else: ?>
-                                            <span class="kinerja-sla-pill <?= $slaClass((int) $tk['sla_resolusi_persen']) ?>"><?= (int) $tk['sla_resolusi_persen'] ?>%</span>
-                                        <?php endif; ?>
-                                    </td>
+                            <?php
+                                $totalStatus = (int) ($summary['total'] ?? 0);
+                                $statusRows = [
+                                    ['label' => 'Baru', 'key' => 'pending', 'class' => 'is-pending'],
+                                    ['label' => 'Dikerjakan', 'key' => 'proses', 'class' => 'is-proses'],
+                                    ['label' => 'Selesai', 'key' => 'selesai', 'class' => 'is-done'],
+                                ];
+                            ?>
+                            <?php foreach ($statusRows as $sr): ?>
+                                <?php
+                                    $jumlahStatus = (int) ($summary[$sr['key']] ?? 0);
+                                    $persenStatus = $totalStatus > 0 ? (int) round($jumlahStatus / $totalStatus * 100) : 0;
+                                ?>
+                                <tr>
+                                    <td><span class="kinerja-status <?= $sr['class'] ?>"><?= htmlspecialchars($sr['label'], ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td class="num"><?= $jumlahStatus ?></td>
+                                    <td class="num"><?= $persenStatus ?>%</td>
                                 </tr>
                             <?php endforeach; ?>
+                            <tr>
+                                <td><strong>Total</strong></td>
+                                <td class="num"><strong><?= $totalStatus ?></strong></td>
+                                <td class="num"><strong><?= $totalStatus > 0 ? '100%' : '—' ?></strong></td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -248,7 +239,7 @@ $prioritasList = ['Tinggi', 'Sedang', 'Rendah'];
                 <div class="kinerja-card-head">
                     <div>
                         <h2>Tiket Perlu Perhatian</h2>
-                        <p>Prioritas tinggi, belum ditugaskan, atau melewati target SLA.</p>
+                        <p>Tiket aktif yang melewati target SLA.</p>
                     </div>
                 </div>
                 <?php if (!$perhatian): ?>
@@ -267,7 +258,6 @@ $prioritasList = ['Tinggi', 'Sedang', 'Rendah'];
                                 $linkTiket = $nomor !== ''
                                     ? BASE_URL . '/laporan?search=' . rawurlencode($nomor)
                                     : BASE_URL . '/laporan';
-                                $teknisi = trim((string) ($item['nama_teknisi'] ?? ''));
                             ?>
                             <article class="kinerja-attention-item">
                                 <div class="kinerja-attention-main">
@@ -275,21 +265,13 @@ $prioritasList = ['Tinggi', 'Sedang', 'Rendah'];
                                         <span class="kinerja-ticket-no"><?= htmlspecialchars($nomorLabel, ENT_QUOTES, 'UTF-8') ?></span>
                                         <span class="kinerja-status <?= $statusClass ?>"><?= htmlspecialchars(tiketStatusLabel($statusRaw), ENT_QUOTES, 'UTF-8') ?></span>
                                         <?php foreach (($item['flags'] ?? []) as $flag): ?>
-                                            <?php
-                                                $flagClass = match ($flag) {
-                                                    'Terlambat SLA' => 'is-danger',
-                                                    'Prioritas Tinggi' => 'is-warning',
-                                                    default => 'is-muted',
-                                                };
-                                            ?>
-                                            <span class="kinerja-flag <?= $flagClass ?>"><?= htmlspecialchars((string) $flag, ENT_QUOTES, 'UTF-8') ?></span>
+                                            <span class="kinerja-flag is-danger"><?= htmlspecialchars((string) $flag, ENT_QUOTES, 'UTF-8') ?></span>
                                         <?php endforeach; ?>
                                     </div>
                                     <p class="kinerja-attention-desc"><?= htmlspecialchars((string) ($item['kerusakan'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></p>
                                     <div class="kinerja-attention-meta">
                                         <?= htmlspecialchars((string) ($item['nama_ruangan'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>
                                         &middot; <?= htmlspecialchars((string) ($item['kategori'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>
-                                        &middot; Teknisi: <?= htmlspecialchars($teknisi !== '' ? $teknisi : 'belum ditugaskan', ENT_QUOTES, 'UTF-8') ?>
                                         &middot; <?= htmlspecialchars($fmtTanggal((string) ($item['tanggal'] ?? '')), ENT_QUOTES, 'UTF-8') ?>
                                     </div>
                                 </div>

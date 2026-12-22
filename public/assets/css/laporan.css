@@ -1558,15 +1558,8 @@ main.page-wrap {
   color: #64748b;
 }
 
-.ticket-assignee {
-  margin-top: 5px;
-  font-size: 0.7rem;
-  color: #475569;
-}
-
 [data-theme='dark'] .ticket-no { color: #93c5fd; }
-[data-theme='dark'] .ticket-meta,
-[data-theme='dark'] .ticket-assignee { color: #94a3b8; }
+[data-theme='dark'] .ticket-meta { color: #94a3b8; }
 
 .asset-link {
   color: #2563eb;

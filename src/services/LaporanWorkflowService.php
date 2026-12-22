@@ -70,7 +70,7 @@ class LaporanWorkflowService
         }
     }
 
-    /** Kirim notifikasi perubahan status ke pelapor + teknisi (kecuali aktor). */
+    /** Kirim notifikasi perubahan status ke pelapor (kecuali aktor). */
     private function kirimNotifikasiPerubahanStatus(
         int $id,
         string $statusLama,
@@ -83,10 +83,7 @@ class LaporanWorkflowService
         }
         $nomor = (string) ($row['nomor_tiket'] ?? ('#' . $id));
         $this->kirimNotifikasiKeBanyak(
-            [
-                isset($row['id_pelapor']) ? (int) $row['id_pelapor'] : 0,
-                isset($row['id_teknisi']) ? (int) $row['id_teknisi'] : 0,
-            ],
+            [isset($row['id_pelapor']) ? (int) $row['id_pelapor'] : 0],
             $id,
             'status',
             'Status tiket ' . $nomor . ' diperbarui',
@@ -171,7 +168,7 @@ class LaporanWorkflowService
                 $data['rincian'],
                 $data['uraian'],
                 $data['status'],
-                $data['prioritas'],
+                $data['prioritas'] ?? 'Sedang',
                 $userId,
                 $data['tipe'] ?? null,
                 $data['aset_id'] ?? null,
@@ -179,8 +176,7 @@ class LaporanWorkflowService
                 $pelaporId ?? $userId
             );
 
-            $detail = 'Laporan dibuat dengan status ' . $data['status']
-                . ' dan prioritas ' . $data['prioritas'] . '.'
+            $detail = 'Laporan dibuat dengan status ' . $data['status'] . '.'
                 . ($data['waktu_kejadian'] !== null
                     ? ' Waktu kejadian/Laporan diterima: ' . $data['waktu_kejadian'] . '.'
                     : ' Waktu kejadian/Laporan diterima belum dicatat.');
@@ -259,7 +255,6 @@ class LaporanWorkflowService
             'rincian_kerusakan' => ['Rincian kerusakan', $existing['rincian_kerusakan'] ?? '', $data['rincian']],
             'uraian_kegiatan' => ['Uraian kegiatan', $existing['uraian_kegiatan'] ?? '', $data['uraian']],
             'status_penanganan' => ['Status penanganan', $existing['status_penanganan'] ?? '', $data['status']],
-            'prioritas' => ['Prioritas', $existing['prioritas'] ?? '', $data['prioritas']],
             'kategori' => ['Kategori', $existing['kategori'] ?? '', $data['kategori'] ?? 'Hardware'],
         ];
         foreach ($trackedChanges as [$label, $before, $after]) {
@@ -281,6 +276,8 @@ class LaporanWorkflowService
         $statusLama = (string) ($existing['status_penanganan'] ?? '');
         $statusBaru = (string) $data['status'];
         $statusBerubah = $statusLama !== '' && $statusLama !== $statusBaru;
+        // Kolom prioritas dipertahankan untuk data lama; nilai baru tidak diubah dari form.
+        $prioritas = (string) ($existing['prioritas'] ?? 'Sedang');
 
         $this->conn->begin_transaction();
         try {
@@ -295,7 +292,7 @@ class LaporanWorkflowService
                 $data['rincian'],
                 $data['uraian'],
                 $data['status'],
-                $data['prioritas'],
+                $prioritas,
                 $data['tipe'] ?? null,
                 $data['aset_id'] ?? null,
                 $data['kategori'] ?? 'Hardware'
@@ -439,47 +436,6 @@ class LaporanWorkflowService
                 throw new RuntimeException('Gagal mencatat pembukaan kembali tiket.');
             }
             $this->kirimNotifikasiPerubahanStatus($id, 'Selesai', 'Proses', $userId);
-            $this->conn->commit();
-
-            return true;
-        } catch (Throwable $e) {
-            $this->conn->rollback();
-            throw $e;
-        }
-    }
-
-    /** Ubah prioritas tiket (aksi triage petugas IT). */
-    public function ubahPrioritas(int $id, string $prioritas, ?int $userId, string $actorName): bool
-    {
-        if (!in_array($prioritas, ['Rendah', 'Sedang', 'Tinggi'], true)) {
-            return false;
-        }
-        $row = $this->laporan->getById($id);
-        if (!$row) {
-            return false;
-        }
-        $prioritasLama = (string) ($row['prioritas'] ?? 'Sedang');
-        if ($prioritasLama === $prioritas) {
-            return true;
-        }
-
-        $this->conn->begin_transaction();
-        try {
-            if (!$this->laporan->setPrioritas($id, $prioritas)) {
-                throw new RuntimeException('Gagal mengubah prioritas tiket.');
-            }
-            $this->catatResponsPertama($id, $userId);
-            if (!$this->history->recordHistory(
-                $id,
-                $userId,
-                $actorName,
-                'Prioritas diperbarui',
-                'Prioritas: ' . $prioritasLama . ' → ' . $prioritas,
-                null,
-                null
-            )) {
-                throw new RuntimeException('Gagal mencatat perubahan prioritas.');
-            }
             $this->conn->commit();
 
             return true;
@@ -687,63 +643,6 @@ class LaporanWorkflowService
         }
     }
 
-    /**
-     * Tetapkan/lepas teknisi penanggung jawab tiket + catat riwayat.
-     */
-    public function tetapkanTeknisi(
-        int $id,
-        ?int $teknisiId,
-        ?string $namaTeknisi,
-        ?int $userId,
-        string $actorName
-    ): bool {
-        $this->conn->begin_transaction();
-        try {
-            if (!$this->laporan->setTeknisi($id, $teknisiId)) {
-                throw new RuntimeException('Gagal menetapkan teknisi.');
-            }
-
-            $this->catatResponsPertama($id, $userId);
-
-            $detail = $namaTeknisi !== null && $namaTeknisi !== ''
-                ? 'Tiket ditugaskan kepada ' . $namaTeknisi . '.'
-                : 'Penugasan teknisi dilepas.';
-
-            if (!$this->history->recordHistory(
-                $id,
-                $userId,
-                $actorName,
-                'Teknisi ditugaskan',
-                $detail
-            )) {
-                throw new RuntimeException('Gagal mencatat penugasan teknisi.');
-            }
-
-            $row = $this->laporan->getById($id);
-            if ($row) {
-                $nomor = (string) ($row['nomor_tiket'] ?? ('#' . $id));
-                $this->kirimNotifikasiKeBanyak(
-                    [
-                        $teknisiId ?? 0,
-                        isset($row['id_pelapor']) ? (int) $row['id_pelapor'] : 0,
-                    ],
-                    $id,
-                    'penugasan',
-                    'Penugasan teknisi ' . $nomor,
-                    'Tiket ' . $nomor . ': ' . $detail,
-                    $userId
-                );
-            }
-
-            $this->conn->commit();
-
-            return true;
-        } catch (Throwable $e) {
-            $this->conn->rollback();
-            throw $e;
-        }
-    }
-
     public function tambahKomentar(int $laporanId, ?int $userId, string $actorName, string $isi): bool
     {
         $isi = trim($isi);
@@ -766,13 +665,10 @@ class LaporanWorkflowService
             $row = $this->laporan->getById($laporanId);
             if ($row) {
                 $nomor = (string) ($row['nomor_tiket'] ?? ('#' . $laporanId));
-                $recipients = [
-                    isset($row['id_pelapor']) ? (int) $row['id_pelapor'] : 0,
-                    isset($row['id_teknisi']) ? (int) $row['id_teknisi'] : 0,
-                ];
-                if (empty($row['id_teknisi'])) {
-                    $recipients = array_merge($recipients, $this->notifikasi->userIdsByRoles(['admin', 'teknisi']));
-                }
+                $recipients = array_merge(
+                    [isset($row['id_pelapor']) ? (int) $row['id_pelapor'] : 0],
+                    $this->notifikasi->userIdsByRoles(['admin', 'teknisi'])
+                );
 
                 $this->kirimNotifikasiKeBanyak(
                     $recipients,

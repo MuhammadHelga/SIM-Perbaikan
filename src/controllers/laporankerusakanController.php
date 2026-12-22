@@ -102,7 +102,6 @@ class laporankerusakanController
         $search       = $filters['search'];
         $accFilter    = $filters['acc'];
         $kategoriFilter = $filters['kategori'];
-        $teknisiFilter  = $filters['teknisi'];
 
         $listing = $this->service->getListing($filters);
 
@@ -148,7 +147,6 @@ class laporankerusakanController
         $search       = $filters['search'];
         $accFilter    = $filters['acc'];
         $kategoriFilter = $filters['kategori'];
-        $teknisiFilter  = $filters['teknisi'];
 
         $laporanList = $this->service->getAllFiltered($filters);
         $stats       = $this->service->getStats($periode, $filters['unit_scope'] ?? null);
@@ -176,9 +174,9 @@ class laporankerusakanController
         $header = [
             'No', 'Tanggal', 'Waktu Kejadian', 'Unit/Ruangan', 'Jenis Poli',
             'Jenis Barang', 'Tipe', 'No Seri', 'Rincian Masalah / Keluhan',
-            'Uraian Kegiatan / Penanganan IT', 'Status', 'Prioritas', 'Status Kirim',
+            'Uraian Kegiatan / Penanganan IT', 'Status', 'Status Kirim',
             'Tgl Kirim', 'Tgl Terima', 'ACC', 'No Surat', 'Pelapor',
-            'No. Tiket', 'Kategori', 'Teknisi',
+            'No. Tiket', 'Kategori',
         ];
         fputcsv($out, $header, ',', '"', '');
 
@@ -205,7 +203,6 @@ class laporankerusakanController
                 $row['kerusakan'] ?? '',
                 $row['uraian'] ?? '',
                 $row['status_penanganan'] ?? '',
-                $row['prioritas'] ?? '',
                 $row['kirim_status'] ?? '',
                 $row['tgl_kirim'] ?? '',
                 $row['tgl_terima'] ?? '',
@@ -214,7 +211,6 @@ class laporankerusakanController
                 $row['nama_pelapor'] ?? '',
                 $row['nomor_tiket'] ?? '',
                 $row['kategori'] ?? '',
-                $row['nama_teknisi'] ?? '',
             ];
 
             fputcsv($out, array_map('csvCell', $line), ',', '"', '');
@@ -336,50 +332,6 @@ class laporankerusakanController
         redirect($basePath . '/laporan');
     }
 
-    /** Tetapkan teknisi penanggung jawab tiket (admin/teknisi). */
-    public function tetapkanTeknisi(int $id, string $basePath): void
-    {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrfValid()) {
-            flash('error', 'Permintaan tidak valid. Silakan coba lagi.');
-            redirect($basePath . '/laporan');
-        }
-
-        $row = $this->laporan->getById($id);
-        if (!$row) {
-            flash('error', 'Laporan tidak ditemukan.');
-            redirect($basePath . '/laporan');
-        }
-
-        $teknisiInput = (int) ($_POST['teknisi_id'] ?? 0);
-        $teknisiId = $teknisiInput > 0 ? $teknisiInput : null;
-        $namaTeknisi = null;
-
-        if ($teknisiId !== null) {
-            $user = (new User($this->conn))->getById($teknisiId);
-            if (!$user || !in_array($user['role'] ?? '', ['admin', 'teknisi'], true)) {
-                flash('error', 'Teknisi yang dipilih tidak valid.');
-                redirect($basePath . '/laporan');
-            }
-            $namaTeknisi = (string) (($user['nama'] ?? '') !== '' ? $user['nama'] : ($user['username'] ?? ''));
-        }
-
-        try {
-            $this->workflow->tetapkanTeknisi(
-                $id,
-                $teknisiId,
-                $namaTeknisi,
-                $this->userId(),
-                $this->actorName()
-            );
-            flash('success', 'Penugasan teknisi berhasil disimpan.');
-        } catch (Throwable $e) {
-            app_log_error($e);
-            flash('error', 'Gagal menyimpan penugasan teknisi.');
-        }
-
-        redirect($basePath . '/laporan');
-    }
-
     // ===== AKSI CRUD / ALUR KERJA =====
 
     public function simpan(string $basePath): void
@@ -391,10 +343,9 @@ class laporankerusakanController
             }
 
             $input = $_POST;
-            // Status & prioritas bukan isian form: tiket baru selalu dimulai dari
-            // Baru (Pending) + prioritas Sedang; perubahannya lewat aksi workflow.
+            // Status bukan isian form: tiket baru selalu dimulai dari Baru (Pending);
+            // perubahannya lewat aksi workflow.
             $input['status'] = 'Pending';
-            $input['prioritas'] = 'Sedang';
 
             if ($this->isPelapor()) {
                 $unitId = $this->pelaporUnitId();
@@ -448,10 +399,9 @@ class laporankerusakanController
                 redirect($basePath . '/laporan');
             }
 
-            // Form edit tidak boleh mengubah status/prioritas; itu hanya lewat aksi workflow.
+            // Form edit tidak boleh mengubah status; itu hanya lewat aksi workflow.
             $input = $_POST;
             $input['status'] = $existing['status_penanganan'];
-            $input['prioritas'] = $existing['prioritas'];
             if ($this->isPelapor()) {
                 $unitId = $this->pelaporUnitId();
                 if ($unitId <= 0) {
@@ -610,21 +560,4 @@ class laporankerusakanController
         redirect($basePath . '/laporan');
     }
 
-    /** Ubah prioritas tiket (aksi triage petugas IT). */
-    public function ubahPrioritas(int $id, string $basePath): void
-    {
-        $this->pastikanPostCsrf($basePath);
-        $prioritas = (string) ($_POST['prioritas'] ?? '');
-        try {
-            if (!$this->workflow->ubahPrioritas($id, $prioritas, $this->userId(), $this->actorName())) {
-                flash('error', 'Prioritas tidak valid atau tiket tidak ditemukan.');
-            } else {
-                flash('success', 'Prioritas tiket berhasil diperbarui.');
-            }
-        } catch (Throwable $e) {
-            app_log_error($e);
-            flash('error', 'Gagal mengubah prioritas tiket.');
-        }
-        redirect($basePath . '/laporan');
-    }
 }

@@ -14,9 +14,8 @@ final class LaporanValidator
         ?string $existingJenisPoli = null,
         bool $allowNoAset = false
     ): array {
-        $statusList    = ['Pending', 'Proses', 'Selesai'];
-        $prioritasList = ['Rendah', 'Sedang', 'Tinggi'];
-        $errors        = [];
+        $statusList = ['Pending', 'Proses', 'Selesai'];
+        $errors     = [];
 
         $barangId     = (int) ($input['barang_id'] ?? 0);
         $unitId       = (int) ($input['unit_id'] ?? 0);
@@ -30,7 +29,6 @@ final class LaporanValidator
         $rincian      = trim((string) ($input['rincian_kerusakan'] ?? ''));
         $uraian       = trim((string) ($input['uraian_kegiatan'] ?? ''));
         $status       = (string) ($input['status'] ?? '');
-        $prioritas    = (string) ($input['prioritas'] ?? '');
         $kategori     = trim((string) ($input['kategori'] ?? ''));
         if ($kategori === '') {
             $kategori = 'Hardware';
@@ -129,9 +127,6 @@ final class LaporanValidator
         if (!in_array($status, $statusList, true)) {
             $errors[] = 'Status penanganan tidak valid.';
         }
-        if (!in_array($prioritas, $prioritasList, true)) {
-            $errors[] = 'Prioritas tidak valid.';
-        }
 
         return [[
             'barang_id' => $barangId > 0 ? $barangId : null,
@@ -145,7 +140,6 @@ final class LaporanValidator
             'rincian'   => $rincian,
             'uraian'    => $uraian,
             'status'    => $status,
-            'prioritas' => $prioritas,
             'kategori'  => $kategori,
         ], $errors];
     }

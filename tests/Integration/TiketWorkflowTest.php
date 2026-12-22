@@ -26,7 +26,6 @@ final class TiketWorkflowTest extends DatabaseTestCase
             'rincian_kerusakan' => 'Keluhan workflow ' . $this->unique('W'),
             'uraian_kegiatan' => '',
             'status' => 'Pending',
-            'prioritas' => 'Sedang',
             'kategori' => 'Hardware',
         ], $overrides);
     }
@@ -36,7 +35,6 @@ final class TiketWorkflowTest extends DatabaseTestCase
         $unitId = $this->createRuangan('Unit Workflow Status');
         $pelaporId = $this->createUser('pelapor', null, 'Pelapor Workflow', $unitId);
         $adminId = $this->createUser('admin', null, 'Admin Workflow');
-        $teknisiId = $this->createUser('teknisi', null, 'Teknisi Workflow');
 
         $workflow = new LaporanWorkflowService($this->conn);
         $repo = new LaporanRepository($this->conn);
@@ -46,11 +44,10 @@ final class TiketWorkflowTest extends DatabaseTestCase
         [$data, $errors] = validateLaporanInput($this->conn, $this->ticketInput($unitId));
         self::assertSame([], $errors);
         $id = $workflow->buatLaporan($data, $pelaporId, 'Pelapor Workflow', $pelaporId);
-        self::assertTrue($workflow->tetapkanTeknisi($id, $teknisiId, 'Teknisi Workflow', $adminId, 'Admin Workflow'));
 
         $row = $repo->getById($id);
         self::assertSame('Pending', $row['status_penanganan']);
-        self::assertNotNull($row['first_response_at']); // dari aksi penugasan
+        self::assertNull($row['first_response_at']);
         self::assertNull($row['resolved_at']);
         self::assertTrue($notif->markAllRead($pelaporId));
 
@@ -58,6 +55,7 @@ final class TiketWorkflowTest extends DatabaseTestCase
         self::assertTrue($workflow->mulaiProses($id, $adminId, 'Admin Workflow'));
         $row = $repo->getById($id);
         self::assertSame('Proses', $row['status_penanganan']);
+        self::assertNotNull($row['first_response_at']);
         self::assertNull($row['resolved_at']);
         self::assertSame('Tiket mulai diproses', $historyRepo->getHistory($id)[0]['aksi']);
         self::assertStringContainsString('Pending → Proses', $historyRepo->getHistory($id)[0]['detail']);
@@ -111,35 +109,4 @@ final class TiketWorkflowTest extends DatabaseTestCase
         self::assertStringContainsString('Pending → Selesai', $historyRepo->getHistory($id)[0]['detail']);
     }
 
-    public function testUbahPrioritasMencatatRiwayatDanMenolakNilaiInvalid(): void
-    {
-        $unitId = $this->createRuangan('Unit Workflow Prioritas');
-        $pelaporId = $this->createUser('pelapor', null, 'Pelapor Prioritas', $unitId);
-        $adminId = $this->createUser('admin', null, 'Admin Prioritas');
-        $workflow = new LaporanWorkflowService($this->conn);
-        $repo = new LaporanRepository($this->conn);
-        $historyRepo = new LaporanHistoryRepository($this->conn);
-
-        [$data, $errors] = validateLaporanInput($this->conn, $this->ticketInput($unitId));
-        self::assertSame([], $errors);
-        $id = $workflow->buatLaporan($data, $pelaporId, 'Pelapor Prioritas', $pelaporId);
-        self::assertSame('Sedang', $repo->getById($id)['prioritas']);
-
-        self::assertTrue($workflow->ubahPrioritas($id, 'Tinggi', $adminId, 'Admin Prioritas'));
-        self::assertSame('Tinggi', $repo->getById($id)['prioritas']);
-        $history = $historyRepo->getHistory($id);
-        self::assertSame('Prioritas diperbarui', $history[0]['aksi']);
-        self::assertSame('Prioritas: Sedang → Tinggi', $history[0]['detail']);
-        self::assertNotNull($repo->getById($id)['first_response_at']);
-
-        // Nilai sama -> no-op, tidak menambah riwayat.
-        $countBefore = count($historyRepo->getHistory($id));
-        self::assertTrue($workflow->ubahPrioritas($id, 'Tinggi', $adminId, 'Admin Prioritas'));
-        self::assertCount($countBefore, $historyRepo->getHistory($id));
-
-        // Nilai invalid & tiket tidak ada -> false.
-        self::assertFalse($workflow->ubahPrioritas($id, 'Sangat Tinggi', $adminId, 'Admin Prioritas'));
-        self::assertSame('Tinggi', $repo->getById($id)['prioritas']);
-        self::assertFalse($workflow->ubahPrioritas(999999, 'Rendah', $adminId, 'Admin Prioritas'));
-    }
 }

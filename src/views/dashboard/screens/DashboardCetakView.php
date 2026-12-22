@@ -8,7 +8,7 @@
  * @var int[] $tahunList
  */
 $dashboard = $dashboard ?? [
-    'total' => 0, 'dalam' => 0, 'selesai' => 0, 'kritis' => 0,
+    'total' => 0, 'dalam' => 0, 'selesai' => 0, 'pending' => 0,
     'solveRate' => 0, 'delta' => null, 'tahun' => (int) date('Y'), 'tahunLalu' => (int) date('Y') - 1,
     'monthly' => ['masuk' => array_fill(1, 12, 0), 'pending' => array_fill(1, 12, 0), 'proses' => array_fill(1, 12, 0), 'selesai' => array_fill(1, 12, 0)],
     'byBarang' => [],
@@ -234,9 +234,9 @@ $trendLabel = $trendYears
                 <div class="kpi__foot"><?= (int) $dashboard['solveRate'] ?>% Solve Rate</div>
             </div>
             <div class="kpi kpi--red">
-                <div class="kpi__label">Kerusakan Kritis</div>
-                <div class="kpi__value"><?= (int) $dashboard['kritis'] ?> <small>UNIT</small></div>
-                <div class="kpi__foot">Prioritas tinggi perbaikan</div>
+                <div class="kpi__label">Tiket Baru</div>
+                <div class="kpi__value"><?= (int) $dashboard['pending'] ?> <small>UNIT</small></div>
+                <div class="kpi__foot">Belum mulai dikerjakan</div>
             </div>
         </div>
 

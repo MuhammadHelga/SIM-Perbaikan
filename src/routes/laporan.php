@@ -38,13 +38,7 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
         (new laporankerusakanController($conn))->tambahKomentar((int) $params['id'], $basePath);
     });
 
-    // Penugasan teknisi (admin/teknisi).
-    $router->any('/laporan/teknisi/{id:\d+}', function (array $params) use ($conn, $basePath) {
-        requireRole($basePath, ['admin', 'teknisi']);
-        (new laporankerusakanController($conn))->tetapkanTeknisi((int) $params['id'], $basePath);
-    });
-
-    // Aksi workflow status tiket & prioritas (khusus admin/teknisi; POST + CSRF di controller).
+    // Aksi workflow status tiket (khusus admin/teknisi; POST + CSRF di controller).
     $router->any('/laporan/proses/{id:\d+}', function (array $params) use ($conn, $basePath) {
         requireRole($basePath, ['admin', 'teknisi']);
         (new laporankerusakanController($conn))->mulaiProses((int) $params['id'], $basePath);
@@ -58,11 +52,6 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
     $router->any('/laporan/buka/{id:\d+}', function (array $params) use ($conn, $basePath) {
         requireRole($basePath, ['admin', 'teknisi']);
         (new laporankerusakanController($conn))->bukaKembali((int) $params['id'], $basePath);
-    });
-
-    $router->any('/laporan/prioritas/{id:\d+}', function (array $params) use ($conn, $basePath) {
-        requireRole($basePath, ['admin', 'teknisi']);
-        (new laporankerusakanController($conn))->ubahPrioritas((int) $params['id'], $basePath);
     });
 
     // Aksi dinamis (wajib POST + CSRF): /laporan/kirim/{id}, /laporan/terima/{id}, /laporan/hapus/{id}

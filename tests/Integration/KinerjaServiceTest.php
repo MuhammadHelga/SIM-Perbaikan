@@ -13,8 +13,6 @@ final class KinerjaServiceTest extends DatabaseTestCase
     private int $ruanganId;
     private int $barangId;
     private int $asetId;
-    private int $teknisiA;
-    private int $teknisiB;
 
     protected function setUp(): void
     {
@@ -23,19 +21,15 @@ final class KinerjaServiceTest extends DatabaseTestCase
         $this->ruanganId = $this->createRuangan('Ruangan Kinerja');
         $this->barangId = $this->createBarang('Barang Kinerja');
         $this->asetId = $this->createAset($this->ruanganId, $this->barangId, strtoupper($this->unique('SN')), 'Tipe Kinerja');
-        $this->teknisiA = $this->createUser('teknisi', null, 'Teknisi Alpha');
-        $this->teknisiB = $this->createUser('teknisi', null, 'Teknisi Beta');
     }
 
     private function buatTiket(
         string $nomor,
         string $kategori,
-        string $prioritas,
         string $status,
         int $createdTs,
         ?int $firstResponseTs,
-        ?int $resolvedTs,
-        ?int $teknisiId
+        ?int $resolvedTs
     ): int {
         $repo = new LaporanRepository($this->conn);
         $createdAt = date('Y-m-d H:i:s', $createdTs);
@@ -51,7 +45,7 @@ final class KinerjaServiceTest extends DatabaseTestCase
             'Keluhan kinerja ' . $nomor,
             '',
             $status,
-            $prioritas,
+            'Sedang',
             null,
             'Tipe Kinerja',
             $this->asetId,
@@ -66,45 +60,45 @@ final class KinerjaServiceTest extends DatabaseTestCase
         $stmt = $this->conn->prepare(
             'UPDATE laporan_kerusakan
              SET tanggal = ?, created_at = ?, first_response_at = ?, resolved_at = ?,
-                 id_teknisi = ?, nomor_tiket = ?
+                 nomor_tiket = ?
              WHERE id = ?'
         );
-        $stmt->bind_param('ssssisi', $tanggal, $createdAt, $first, $resolved, $teknisiId, $nomor, $id);
+        $stmt->bind_param('sssssi', $tanggal, $createdAt, $first, $resolved, $nomor, $id);
         $stmt->execute();
 
         return $id;
     }
 
-    public function testKinerjaMetricsFor30Days(): void
+    public function testKinerjaMetricsWithSingleSlaTarget(): void
     {
         // Isolasi: keluarkan data seed dari semua rentang periode uji.
         $this->conn->query("UPDATE laporan_kerusakan SET tanggal = '1999-01-01'");
 
         $now = time();
 
-        // T1: Selesai, Tinggi, Hardware, teknisi A; respons 1 jam, selesai 20 jam.
+        // T1: Selesai, Hardware; respons 1 jam, selesai 20 jam (keduanya tepat SLA).
         $c1 = $now - 30 * 3600;
-        $t1 = $this->buatTiket('TKT-KIN-01', 'Hardware', 'Tinggi', 'Selesai', $c1, $c1 + 3600, $c1 + 20 * 3600, $this->teknisiA);
+        $t1 = $this->buatTiket('TKT-KIN-01', 'Hardware', 'Selesai', $c1, $c1 + 3600, $c1 + 20 * 3600);
 
-        // T2: Selesai, Rendah, Jaringan, teknisi A; respons 10 jam, selesai 6 hari.
+        // T2: Selesai, Jaringan; respons 10 jam, selesai 6 hari (keduanya lewat SLA 8 jam / 5 hari).
         $c2 = $now - 8 * 86400;
-        $this->buatTiket('TKT-KIN-02', 'Jaringan', 'Rendah', 'Selesai', $c2, $c2 + 10 * 3600, $c2 + 144 * 3600, $this->teknisiA);
+        $this->buatTiket('TKT-KIN-02', 'Jaringan', 'Selesai', $c2, $c2 + 10 * 3600, $c2 + 144 * 3600);
 
-        // T3: Selesai, Sedang, Aplikasi / SIMRS, teknisi B; respons 10 jam (terlambat target 8 jam), selesai 4 hari.
+        // T3: Selesai, Aplikasi / SIMRS; respons 10 jam (lewat SLA), selesai 4 hari (tepat SLA).
         $c3 = $now - 6 * 86400;
-        $this->buatTiket('TKT-KIN-03', 'Aplikasi / SIMRS', 'Sedang', 'Selesai', $c3, $c3 + 10 * 3600, $c3 + 96 * 3600, $this->teknisiB);
+        $this->buatTiket('TKT-KIN-03', 'Aplikasi / SIMRS', 'Selesai', $c3, $c3 + 10 * 3600, $c3 + 96 * 3600);
 
-        // T4: Proses, Tinggi, Hardware, teknisi A, belum ada respons & selesai -> overdue SLA.
-        $c4 = $now - 5 * 86400;
-        $t4 = $this->buatTiket('TKT-KIN-04', 'Hardware', 'Tinggi', 'Proses', $c4, null, null, $this->teknisiA);
+        // T4: Proses, Hardware, belum ada respons & selesai -> overdue SLA.
+        $c4 = $now - 6 * 86400;
+        $t4 = $this->buatTiket('TKT-KIN-04', 'Hardware', 'Proses', $c4, null, null);
 
-        // T5: Pending, Rendah, Akun & Akses, belum ditugaskan, belum overdue.
+        // T5: Pending, Akun & Akses, baru 1 jam -> belum overdue.
         $c5 = $now - 3600;
-        $t5 = $this->buatTiket('TKT-KIN-05', 'Akun & Akses', 'Rendah', 'Pending', $c5, null, null, null);
+        $this->buatTiket('TKT-KIN-05', 'Akun & Akses', 'Pending', $c5, null, null);
 
         // T6: data lama 60 hari lalu -> di luar periode 30 hari, masuk periode 90 hari.
         $c6 = $now - 60 * 86400;
-        $this->buatTiket('TKT-KIN-06', 'Hardware', 'Rendah', 'Selesai', $c6, $c6 + 3600, $c6 + 48 * 3600, $this->teknisiB);
+        $this->buatTiket('TKT-KIN-06', 'Hardware', 'Selesai', $c6, $c6 + 3600, $c6 + 48 * 3600);
 
         $service = new KinerjaService($this->conn);
         $data = $service->getData('30');
@@ -124,8 +118,9 @@ final class KinerjaServiceTest extends DatabaseTestCase
         self::assertEqualsWithDelta(7.0, $summary['avg_respons_jam'], 0.01);
         self::assertEqualsWithDelta(260 / 3, $summary['avg_resolusi_jam'], 0.01);
 
-        self::assertSame(67, $data['sla']['response_persen']);
-        self::assertSame(100, $data['sla']['resolution_persen']);
+        // SLA tunggal: respons <= 8 jam (T1 tepat), selesai <= 5 hari (T1 & T3 tepat).
+        self::assertSame(33, $data['sla']['response_persen']);
+        self::assertSame(67, $data['sla']['resolution_persen']);
         self::assertSame(1, $data['sla']['overdue_aktif']);
 
         self::assertSame(['Hardware', 'Jaringan', 'Aplikasi / SIMRS', 'Akun & Akses'], $data['kategori']['labels']);
@@ -135,47 +130,26 @@ final class KinerjaServiceTest extends DatabaseTestCase
         self::assertSame(5, array_sum($data['trend']['masuk']));
         self::assertSame(3, array_sum($data['trend']['selesai']));
 
-        $teknisi = [];
-        foreach ($data['teknisi'] as $row) {
-            $teknisi[$row['id']] = $row;
-        }
-        self::assertSame(3, $teknisi[$this->teknisiA]['total']);
-        self::assertSame(1, $teknisi[$this->teknisiA]['aktif']);
-        self::assertSame(2, $teknisi[$this->teknisiA]['selesai']);
-        self::assertEqualsWithDelta(82.0, $teknisi[$this->teknisiA]['avg_resolusi_jam'], 0.01);
-        self::assertSame(100, $teknisi[$this->teknisiA]['sla_resolusi_persen']);
+        // Panel beban teknisi sudah dihapus.
+        self::assertArrayNotHasKey('teknisi', $data);
 
-        self::assertSame(1, $teknisi[$this->teknisiB]['total']);
-        self::assertSame(1, $teknisi[$this->teknisiB]['selesai']);
-        self::assertEqualsWithDelta(96.0, $teknisi[$this->teknisiB]['avg_resolusi_jam'], 0.01);
-
-        self::assertArrayHasKey(0, $teknisi);
-        self::assertSame('Belum ditugaskan', $teknisi[0]['nama']);
-        self::assertSame(1, $teknisi[0]['total']);
-        self::assertSame(1, $teknisi[0]['aktif']);
-        self::assertNull($teknisi[0]['avg_resolusi_jam']);
-        self::assertNull($teknisi[0]['sla_resolusi_persen']);
-
-        // Perlu perhatian: T4 (overdue + prioritas tinggi) dan T5 (belum ditugaskan).
-        self::assertCount(2, $data['perhatian']);
+        // Perlu perhatian: hanya T4 yang melewati SLA.
+        self::assertCount(1, $data['perhatian']);
         self::assertSame($t4, $data['perhatian'][0]['id']);
         self::assertContains('Terlambat SLA', $data['perhatian'][0]['flags']);
-        self::assertContains('Prioritas Tinggi', $data['perhatian'][0]['flags']);
-        self::assertSame($t5, $data['perhatian'][1]['id']);
-        self::assertContains('Belum ditugaskan', $data['perhatian'][1]['flags']);
+        self::assertNotContains('Prioritas Tinggi', $data['perhatian'][0]['flags']);
+        self::assertNotContains('Belum ditugaskan', $data['perhatian'][0]['flags']);
 
-        // Target SLA default dari config.
-        self::assertSame(2, $data['target']['response_jam']['Tinggi']);
-        self::assertSame(8, $data['target']['response_jam']['Sedang']);
-        self::assertSame(24, $data['target']['response_jam']['Rendah']);
-        self::assertSame(2, $data['target']['resolusi_hari']['Tinggi']);
-        self::assertSame(5, $data['target']['resolusi_hari']['Sedang']);
-        self::assertSame(7, $data['target']['resolusi_hari']['Rendah']);
+        // Target SLA tunggal dari config (8 jam respons, 5 hari selesai).
+        self::assertSame(8, $data['target']['response_jam']);
+        self::assertSame(5, $data['target']['resolusi_hari']);
 
         // Periode 90 hari memasukkan tiket lama (60 hari), 30 hari tidak.
         $data90 = $service->getData('90');
         self::assertSame(6, $data90['summary']['total']);
         self::assertCount(13, $data90['trend']['labels']);
+        self::assertSame(50, $data90['sla']['response_persen']);   // T1 & T6 tepat dari 4 terukur
+        self::assertSame(75, $data90['sla']['resolution_persen']); // T1, T3, T6 tepat dari 4 terukur
 
         // Periode 365 hari juga tersedia; periode tidak dikenal fallback ke 30.
         $data365 = $service->getData('365');

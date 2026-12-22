@@ -1,6 +1,6 @@
 <?php
 $dashboard = $dashboard ?? [
-    'total' => 0, 'dalam' => 0, 'selesai' => 0, 'kritis' => 0,
+    'total' => 0, 'dalam' => 0, 'selesai' => 0, 'pending' => 0,
     'solveRate' => 0, 'delta' => null, 'tahun' => (int) date('Y'), 'tahunLalu' => (int) date('Y') - 1,
     'monthly' => ['masuk' => array_fill(1, 12, 0), 'selesai' => array_fill(1, 12, 0)],
     'byBarang' => [],
@@ -99,9 +99,9 @@ require BASE_PATH . '/components/layout/header.php';
 
             <div class="card">
                 <div class="card-body">
-                    <span class="card-title">KERUSAKAN KRITIS (BELUM SELESAI)</span>
-                    <div class="card-value text-danger"><?= (int)$dashboard['kritis'] ?> <small>UNIT</small></div>
-                    <span class="card-badge text-danger">Prioritas tinggi perbaikan</span>
+                    <span class="card-title">TIKET BARU (MENUNGGU DITANGANI)</span>
+                    <div class="card-value text-danger"><?= (int)$dashboard['pending'] ?> <small>UNIT</small></div>
+                    <span class="card-badge text-danger">Belum mulai dikerjakan</span>
                 </div>
                 <div class="card-icon bg-light-red">
                     <span class="material-symbols-outlined">error</span>

@@ -256,9 +256,9 @@ class LaporanKerusakan
         return $this->statistik->countSelesai($tahun, $bulan);
     }
 
-    public function countKritis(?int $tahun = null, ?int $bulan = null): int
+    public function countPending(?int $tahun = null, ?int $bulan = null): int
     {
-        return $this->statistik->countKritis($tahun, $bulan);
+        return $this->statistik->countPending($tahun, $bulan);
     }
 
     public function countPeriode(int $tahun, ?int $bulan = null): int

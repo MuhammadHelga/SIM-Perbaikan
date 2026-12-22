@@ -28,19 +28,15 @@ class KinerjaRepository
                     lk.first_response_at,
                     lk.resolved_at,
                     lk.status_penanganan,
-                    lk.prioritas,
                     lk.kategori,
                     lk.id_ruangan,
                     r.nama_ruangan,
-                    lk.id_teknisi,
-                    u.nama AS nama_teknisi,
                     lk.id_pelapor,
                     lk.rincian_kerusakan,
                     lk.tgl_kirim,
                     lk.kirim_status
              FROM laporan_kerusakan lk
              INNER JOIN ruangan r ON r.id = lk.id_ruangan
-             LEFT JOIN users u ON u.id = lk.id_teknisi
              WHERE lk.tanggal >= ? AND lk.tanggal < ?
              ORDER BY lk.tanggal ASC, lk.id ASC"
         );
@@ -52,7 +48,6 @@ class KinerjaRepository
         return array_map(static function (array $row): array {
             $row['id']         = (int) $row['id'];
             $row['id_ruangan'] = (int) $row['id_ruangan'];
-            $row['id_teknisi'] = $row['id_teknisi'] !== null ? (int) $row['id_teknisi'] : null;
             $row['id_pelapor'] = $row['id_pelapor'] !== null ? (int) $row['id_pelapor'] : null;
             return $row;
         }, $rows);

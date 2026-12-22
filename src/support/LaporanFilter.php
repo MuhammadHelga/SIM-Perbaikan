@@ -8,7 +8,7 @@
 final class LaporanFilter
 {
     /**
-     * @return array{periode:string, status:string, search:string, acc:string, kategori:string, teknisi:int, per_page:int, page:int}
+     * @return array{periode:string, status:string, search:string, acc:string, kategori:string, per_page:int, page:int}
      */
     public static function fromQuery(array $query): array
     {
@@ -38,7 +38,6 @@ final class LaporanFilter
             'search'   => self::stringValue($query['search'] ?? ''),
             'acc'      => $acc,
             'kategori' => $kategori,
-            'teknisi'  => max(0, (int) self::stringValue($query['teknisi'] ?? '0')),
             'per_page' => $perPage,
             'page'     => max(1, (int) self::stringValue($query['page'] ?? '1')),
         ];

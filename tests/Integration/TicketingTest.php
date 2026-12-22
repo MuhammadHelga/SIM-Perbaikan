@@ -33,7 +33,6 @@ final class TicketingTest extends DatabaseTestCase
             'rincian_kerusakan' => 'Tiket uji ' . $this->unique('T'),
             'uraian_kegiatan' => '',
             'status' => 'Pending',
-            'prioritas' => 'Sedang',
             'kategori' => 'Hardware',
         ], $overrides);
     }
@@ -100,7 +99,6 @@ final class TicketingTest extends DatabaseTestCase
             'kategori' => 'Akun & Akses',
             'rincian_kerusakan' => 'Update tiket tanpa aset',
             'status' => 'Proses',
-            'prioritas' => 'Tinggi',
         ]));
         self::assertSame([], $updateErrors);
         self::assertTrue($workflow->perbaruiLaporan($id, $updateData, $existing, $pelaporId, 'Pelapor Update'));
@@ -109,18 +107,16 @@ final class TicketingTest extends DatabaseTestCase
         self::assertNull($row['id_barang']);
         self::assertSame('Akun & Akses', $row['kategori']);
         self::assertSame('Proses', $row['status_penanganan']);
-        self::assertSame('Tinggi', $row['prioritas']);
+        self::assertSame('Sedang', $row['prioritas']);
     }
 
-    public function testAssignmentAndCommentsAreRecorded(): void
+    public function testCommentsAreRecordedAndDeletedWithTicket(): void
     {
         $unitId = $this->createRuangan('Ruangan Tiket Uji');
         $barangId = $this->createBarang('Barang Tiket Uji');
         $pelaporId = $this->createUser('pelapor', null, 'Pelapor Uji', $unitId);
         $teknisiId = $this->createUser('teknisi', null, 'Teknisi Uji');
-        $adminId = $this->createUser('admin', null, 'Admin Uji');
         $workflow = new LaporanWorkflowService($this->conn);
-        $repo = new LaporanRepository($this->conn);
 
         [$data, $errors] = validateLaporanInput($this->conn, $this->ticketData($unitId, [
             'barang_id' => $barangId,
@@ -128,21 +124,6 @@ final class TicketingTest extends DatabaseTestCase
         ]));
         self::assertSame([], $errors);
         $id = $workflow->buatLaporan($data, $pelaporId, 'Pelapor Uji', $pelaporId);
-
-        self::assertTrue($workflow->tetapkanTeknisi($id, $teknisiId, 'Teknisi Uji', $adminId, 'Admin Uji'));
-        $row = $repo->getById($id);
-        self::assertSame($teknisiId, (int) $row['id_teknisi']);
-        self::assertSame('Teknisi Uji', $row['nama_teknisi']);
-
-        $history = (new \LaporanHistoryRepository($this->conn))->getHistory($id);
-        self::assertSame('Teknisi ditugaskan', $history[0]['aksi']);
-        self::assertStringContainsString('Teknisi Uji', $history[0]['detail']);
-
-        // Lepas penugasan teknisi.
-        self::assertTrue($workflow->tetapkanTeknisi($id, null, null, $adminId, 'Admin Uji'));
-        self::assertNull($repo->getById($id)['id_teknisi']);
-        $history = (new \LaporanHistoryRepository($this->conn))->getHistory($id);
-        self::assertSame('Penugasan teknisi dilepas.', $history[0]['detail']);
 
         // Komentar.
         self::assertFalse($workflow->tambahKomentar($id, $pelaporId, 'Pelapor Uji', '   '));
@@ -166,7 +147,6 @@ final class TicketingTest extends DatabaseTestCase
         $unitB = $this->createRuangan('Unit Scoping B');
         $barangId = $this->createBarang('Barang Scoping');
         $pelaporA = $this->createUser('pelapor', null, 'Pelapor A', $unitA);
-        $teknisiId = $this->createUser('teknisi', null, 'Teknisi Scoping');
         $workflow = new LaporanWorkflowService($this->conn);
         $repo = new LaporanRepository($this->conn);
         $service = new LaporanService($this->conn);
@@ -197,15 +177,10 @@ final class TicketingTest extends DatabaseTestCase
         self::assertSame(1, $repo->statsByPeriode('2039-01', $unitA)['total']);
         self::assertSame(0, $repo->countFiltered(['search' => $keyword, 'unit_scope' => -1]));
 
-        // Filter kategori & teknisi.
+        // Filter kategori.
         $jaringan = $repo->getListing(['search' => $keyword, 'kategori' => 'Jaringan'], 10, 0);
         self::assertCount(1, $jaringan);
         self::assertSame($idB, (int) $jaringan[0]['id']);
-
-        $workflow->tetapkanTeknisi($idA, $teknisiId, 'Teknisi Scoping', $pelaporA, 'Pelapor A');
-        $byTeknisi = $repo->getListing(['search' => $keyword, 'teknisi' => $teknisiId], 10, 0);
-        self::assertCount(1, $byTeknisi);
-        self::assertSame($idA, (int) $byTeknisi[0]['id']);
 
         // Layanan turut membawa scope unit ke daftar + kartu statistik.
         $listing = $service->getListing([

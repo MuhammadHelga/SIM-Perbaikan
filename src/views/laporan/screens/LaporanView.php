@@ -12,7 +12,6 @@ $asetList     = $asetList ?? [];
 $userList     = $userList ?? [];
 $accFilter    = $accFilter ?? '';
 $kategoriFilter = $kategoriFilter ?? '';
-$teknisiFilter  = (int) ($teknisiFilter ?? 0);
 $roleUser      = $_SESSION['role'] ?? '';
 $isAdmin       = $roleUser === 'admin';
 $isTeknisi     = $roleUser === 'teknisi';
@@ -21,10 +20,6 @@ $isPelapor     = $roleUser === 'pelapor';
 $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
 $canViewAsset  = in_array($roleUser, ['admin', 'teknisi'], true);
 $pelaporUnitId = (int) ($_SESSION['id_ruangan'] ?? 0);
-$teknisiList  = array_values(array_filter(
-    $userList,
-    static fn(array $u): bool => in_array($u['role'] ?? '', ['admin', 'teknisi'], true)
-));
 
 $namaBulan = [
     1=>'Januari',
@@ -55,14 +50,13 @@ $fmtTanggal = function ($tgl) {
 };
 
 // Chip "Filter Aktif" (masing-masing bisa dihapus lewat link)
-$chipUrl = function (array $overrides) use ($periode, $statusFilter, $search, $perPage, $accFilter, $kategoriFilter, $teknisiFilter) {
+$chipUrl = function (array $overrides) use ($periode, $statusFilter, $search, $perPage, $accFilter, $kategoriFilter) {
     $params = [
         'periode'  => $periode,
         'status'   => $statusFilter,
         'search'   => $search,
         'acc'      => $accFilter,
         'kategori' => $kategoriFilter,
-        'teknisi'  => $teknisiFilter > 0 ? (string) $teknisiFilter : '',
         'per_page' => $perPage,
     ];
     foreach ($overrides as $k => $v) {
@@ -75,14 +69,13 @@ $chipUrl = function (array $overrides) use ($periode, $statusFilter, $search, $p
 };
 
 // URL navigasi halaman (mempertahankan filter aktif).
-$pageUrl = function (int $target) use ($periode, $statusFilter, $search, $perPage, $accFilter, $kategoriFilter, $teknisiFilter) {
+$pageUrl = function (int $target) use ($periode, $statusFilter, $search, $perPage, $accFilter, $kategoriFilter) {
     $params = [
         'periode'  => $periode,
         'status'   => $statusFilter,
         'search'   => $search,
         'acc'      => $accFilter,
         'kategori' => $kategoriFilter,
-        'teknisi'  => $teknisiFilter > 0 ? (string) $teknisiFilter : '',
         'per_page' => $perPage,
         'page'     => $target,
     ];
@@ -99,7 +92,6 @@ $cetakQuery = http_build_query(array_filter([
     'search'   => $search,
     'acc'      => $accFilter,
     'kategori' => $kategoriFilter,
-    'teknisi'  => $teknisiFilter > 0 ? (string) $teknisiFilter : '',
 ], fn($v) => $v !== '' && $v !== null));
 $cetakUrl = BASE_URL . '/laporan/cetak' . ($cetakQuery !== '' ? '?' . $cetakQuery : '');
 
@@ -150,19 +142,6 @@ if ($kategoriFilter !== '') {
     $activeChips[] = [
         'label' => 'Kategori: ' . $kategoriFilter,
         'url'   => $chipUrl(['kategori' => '']),
-    ];
-}
-if ($teknisiFilter > 0) {
-    $teknisiLabel = 'Teknisi';
-    foreach ($teknisiList as $tk) {
-        if ((int) $tk['id'] === $teknisiFilter) {
-            $teknisiLabel = 'Teknisi: ' . (string) ($tk['nama'] !== '' ? $tk['nama'] : $tk['username']);
-            break;
-        }
-    }
-    $activeChips[] = [
-        'label' => $teknisiLabel,
-        'url'   => $chipUrl(['teknisi' => '']),
     ];
 }
 ?>
@@ -272,20 +251,6 @@ require BASE_PATH . '/components/layout/header.php';
                         </select>
                     </div>
                 </div>
-
-                <?php if (!$isPelapor): ?>
-                <div class="filter-field">
-                    <label for="filterTeknisi">Teknisi</label>
-                    <div class="filter-input filter-input--select">
-                        <select name="teknisi" id="filterTeknisi">
-                            <option value="0" <?= $teknisiFilter === 0 ? 'selected' : '' ?>>Semua</option>
-                            <?php foreach ($teknisiList as $tk): ?>
-                                <option value="<?= (int) $tk['id'] ?>" <?= $teknisiFilter === (int) $tk['id'] ? 'selected' : '' ?>><?= htmlspecialchars($tk['nama'] !== '' ? $tk['nama'] : $tk['username'], ENT_QUOTES, 'UTF-8') ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-                <?php endif; ?>
 
                 <?php if (!$isPelapor): ?>
                 <div class="filter-field">
@@ -434,9 +399,6 @@ require BASE_PATH . '/components/layout/header.php';
                                     };
                                 ?>
                                 <span class="badge <?= $badgeClass ?>" title="Status: <?= htmlspecialchars($statusPenanganan) ?>"><?= htmlspecialchars(tiketStatusLabel($statusPenanganan)) ?></span>
-                                <?php if (!empty($row['nama_teknisi'])): ?>
-                                    <div class="ticket-assignee">Teknisi: <?= htmlspecialchars($row['nama_teknisi']) ?></div>
-                                <?php endif; ?>
                             </td>
                             <td class="col-acc">
                                 <?php

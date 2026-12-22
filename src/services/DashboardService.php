@@ -41,7 +41,7 @@ class DashboardService
             'total'           => $total,
             'dalam'           => $this->statistik->countDalamPenanganan($tahun),
             'selesai'         => $selesai,
-            'kritis'          => $this->statistik->countKritis($tahun),
+            'pending'         => $this->statistik->countPending($tahun),
             'solveRate'       => $total > 0 ? (int) round($selesai / $total * 100) : 0,
             'delta'           => $delta,
             'tahun'           => $tahun,

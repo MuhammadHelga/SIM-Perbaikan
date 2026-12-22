@@ -9,7 +9,6 @@
  * Teks di bawah hanya nilai awal sebelum modal dibuka — ubah teksnya di sana.
  */
 $pelaporUnitId = (int) ($pelaporUnitId ?? 0);
-$teknisiList = $teknisiList ?? [];
 $isPelapor = $isPelapor ?? false;
 ?>
 <div class="modal-overlay" id="modal-form-laporan">
@@ -163,42 +162,6 @@ $isPelapor = $isPelapor ?? false;
                     </div>
                 </div>
 
-                <div class="form-row" id="laporanPriorityRow">
-                    <div class="form-group">
-                        <label for="laporanPrioritasSelect">Prioritas Tiket</label>
-                        <div class="input-icon-wrapper">
-                            <span class="material-symbols-outlined field-icon">priority_high</span>
-                            <select id="laporanPrioritasSelect" data-keep-enabled="1">
-                                <option value="Rendah">Rendah</option>
-                                <option value="Sedang">Sedang</option>
-                                <option value="Tinggi">Tinggi</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-group laporan-assign-action">
-                        <button type="button" class="btn-simpan" id="btnSimpanPrioritas">Simpan Prioritas</button>
-                    </div>
-                </div>
-
-                <div class="form-row" id="laporanAssignRow">
-                    <div class="form-group">
-                        <label for="laporanTeknisiSelect">Ditugaskan ke Teknisi</label>
-                        <div class="input-icon-wrapper">
-                            <span class="material-symbols-outlined field-icon">engineering</span>
-                            <select id="laporanTeknisiSelect" data-keep-enabled="1">
-                                <option value="">— Belum ditugaskan —</option>
-                                <?php foreach ($teknisiList as $tk): ?>
-                                    <option value="<?= (int) $tk['id'] ?>"><?= htmlspecialchars(($tk['nama'] ?? '') !== '' ? $tk['nama'] : ($tk['username'] ?? '')) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-group laporan-assign-action">
-                        <button type="button" class="btn-simpan" id="btnSimpanTeknisi">
-                            <span class="material-symbols-outlined">engineering</span> Simpan Penugasan
-                        </button>
-                    </div>
-                </div>
             </section>
 
             <section class="laporan-history" id="laporanHistory" hidden aria-labelledby="laporanHistoryTitle">

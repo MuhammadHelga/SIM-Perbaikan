@@ -24,7 +24,6 @@ final class SlaTimestampTest extends DatabaseTestCase
             'rincian_kerusakan' => 'Tiket SLA ' . $this->unique('S'),
             'uraian_kegiatan' => '',
             'status' => 'Pending',
-            'prioritas' => 'Sedang',
             'kategori' => 'Hardware',
         ], $overrides);
     }
@@ -51,36 +50,25 @@ final class SlaTimestampTest extends DatabaseTestCase
         self::assertTrue($workflow->tambahKomentar($id, $pelaporId, 'Pelapor SLA', 'Mohon dicek.'));
         self::assertNull($repo->getById($id)['first_response_at']);
 
-        // Penugasan oleh admin menandai respons pertama.
-        self::assertTrue($workflow->tetapkanTeknisi($id, $teknisiId, 'Teknisi SLA', $adminId, 'Admin SLA'));
+        // Mulai proses oleh admin menandai respons pertama.
+        self::assertTrue($workflow->mulaiProses($id, $adminId, 'Admin SLA'));
         $row = $repo->getById($id);
         self::assertNotNull($row['first_response_at']);
         self::assertNull($row['resolved_at']);
         $firstResponse = $row['first_response_at'];
 
         // Status menjadi Selesai mengisi resolved_at.
-        $existing = $row;
-        [$selesaiData, $selesaiErrors] = validateLaporanInput($this->conn, $this->ticketData($unitId, [
-            'status' => 'Selesai',
-        ]));
-        self::assertSame([], $selesaiErrors);
-        self::assertTrue($workflow->perbaruiLaporan($id, $selesaiData, $existing, $adminId, 'Admin SLA'));
+        self::assertTrue($workflow->selesaikan($id, $adminId, 'Admin SLA'));
         $row = $repo->getById($id);
         self::assertSame($firstResponse, $row['first_response_at']);
         self::assertNotNull($row['resolved_at']);
 
         // Dibuka kembali ke Proses -> resolved_at dibersihkan.
-        $existing = $row;
-        [$prosesData, $prosesErrors] = validateLaporanInput($this->conn, $this->ticketData($unitId, [
-            'status' => 'Proses',
-        ]));
-        self::assertSame([], $prosesErrors);
-        self::assertTrue($workflow->perbaruiLaporan($id, $prosesData, $existing, $adminId, 'Admin SLA'));
+        self::assertTrue($workflow->bukaKembali($id, $adminId, 'Admin SLA'));
         self::assertNull($repo->getById($id)['resolved_at']);
 
         // Selesai lagi -> resolved_at terisi kembali.
-        $existing = $repo->getById($id);
-        self::assertTrue($workflow->perbaruiLaporan($id, $selesaiData, $existing, $adminId, 'Admin SLA'));
+        self::assertTrue($workflow->selesaikan($id, $adminId, 'Admin SLA'));
         self::assertNotNull($repo->getById($id)['resolved_at']);
 
         // Komentar teknisi pada tiket baru menandai respons pertama.
@@ -98,7 +86,6 @@ final class SlaTimestampTest extends DatabaseTestCase
         // Admin membuat tiket langsung berstatus Selesai -> kedua timestamp terisi.
         [$adminCreateData, $adminCreateErrors] = validateLaporanInput($this->conn, $this->ticketData($unitId, [
             'status' => 'Selesai',
-            'prioritas' => 'Tinggi',
         ]));
         self::assertSame([], $adminCreateErrors);
         $id4 = $workflow->buatLaporan($adminCreateData, $adminId, 'Admin SLA', $adminId);

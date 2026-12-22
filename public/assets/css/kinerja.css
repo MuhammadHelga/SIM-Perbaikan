@@ -383,6 +383,7 @@
 
 .kinerja-status.is-pending { background: #fee2e2; color: #b91c1c; }
 .kinerja-status.is-proses { background: #ffedd5; color: #c2410c; }
+.kinerja-status.is-done { background: #dcfce7; color: #15803d; }
 .kinerja-flag.is-danger { background: #fee2e2; color: #b91c1c; }
 .kinerja-flag.is-warning { background: #fef3c7; color: #92400e; }
 .kinerja-flag.is-muted { background: var(--surface-2, #e2e8f0); color: var(--muted, #475569); }
@@ -448,6 +449,7 @@
 [data-theme='dark'] .kinerja-status.is-proses,
 [data-theme='dark'] .kinerja-sla-pill.is-orange { background: #7c2d12; color: #fed7aa; }
 [data-theme='dark'] .kinerja-priority--rendah,
+[data-theme='dark'] .kinerja-status.is-done,
 [data-theme='dark'] .kinerja-sla-pill.is-green { background: #14532d; color: #86efac; }
 [data-theme='dark'] .kinerja-flag.is-warning { background: #78350f; color: #fde68a; }
 [data-theme='dark'] .kinerja-ticket-no { color: #93c5fd; }

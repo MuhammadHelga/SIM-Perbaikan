@@ -176,15 +176,13 @@ $dalamPenanganan = (int) $summary['pending'] + (int) $summary['proses'];
                             <th>Masalah / Keluhan</th>
                             <th>Penanganan IT</th>
                             <th>Status</th>
-                            <th>Prioritas</th>
-                            <th>Teknisi</th>
                             <th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (!$laporanList): ?>
                             <tr>
-                                <td colspan="10" class="aset-empty">Belum ada riwayat laporan untuk aset ini.</td>
+                                <td colspan="8" class="aset-empty">Belum ada riwayat laporan untuk aset ini.</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($laporanList as $i => $row): ?>
@@ -200,7 +198,6 @@ $dalamPenanganan = (int) $summary['pending'] + (int) $summary['proses'];
                                 $linkTiket = $nomor !== ''
                                     ? BASE_URL . '/laporan?search=' . rawurlencode($nomor)
                                     : BASE_URL . '/laporan';
-                                $teknisi = trim((string) ($row['nama_teknisi'] ?? ''));
                                 $uraian = trim((string) ($row['uraian'] ?? ''));
                             ?>
                             <tr>
@@ -217,8 +214,6 @@ $dalamPenanganan = (int) $summary['pending'] + (int) $summary['proses'];
                                 <td class="nowrap">
                                     <span class="aset-badge <?= $statusClass ?>"><?= htmlspecialchars(tiketStatusLabel($statusRaw), ENT_QUOTES, 'UTF-8') ?></span>
                                 </td>
-                                <td class="nowrap"><?= htmlspecialchars((string) ($row['prioritas'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><?= htmlspecialchars($teknisi !== '' ? $teknisi : '-', ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="nowrap">
                                     <a class="aset-link" href="<?= htmlspecialchars($linkTiket, ENT_QUOTES, 'UTF-8') ?>">Lihat Tiket</a>
                                 </td>

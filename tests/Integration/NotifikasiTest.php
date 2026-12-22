@@ -25,7 +25,6 @@ final class NotifikasiTest extends DatabaseTestCase
             'rincian_kerusakan' => 'Keluhan uji notifikasi ' . $this->unique('N'),
             'uraian_kegiatan' => '',
             'status' => 'Pending',
-            'prioritas' => 'Sedang',
             'kategori' => 'Akun & Akses',
         ], $overrides);
     }
@@ -65,38 +64,33 @@ final class NotifikasiTest extends DatabaseTestCase
         self::assertSame(0, $notif->countUnread($teknisiId));
         self::assertSame(1, $notif->getForUser($teknisiId)[0]['is_read']);
 
-        // Penugasan: teknisi + pelapor dapat notifikasi; admin (aktor) tidak.
-        self::assertTrue($notif->markAllRead($adminId));
-        self::assertTrue($notif->markAllRead($pelaporId));
-        self::assertTrue($workflow->tetapkanTeknisi($id, $teknisiId, 'Teknisi Notif', $adminId, 'Admin Notif'));
-
-        self::assertSame('penugasan', $notif->getForUser($teknisiId)[0]['tipe']);
-        self::assertSame('penugasan', $notif->getForUser($pelaporId)[0]['tipe']);
-        self::assertSame(0, $notif->countUnread($adminId));
-
-        // Komentar pelapor -> teknisi dapat; pelapor (aktor) tidak.
+        // Komentar pelapor -> admin & teknisi dapat; pelapor (aktor) tidak.
         self::assertTrue($notif->markAllRead($teknisiId));
+        self::assertTrue($notif->markAllRead($adminId));
         self::assertTrue($notif->markAllRead($pelaporId));
         self::assertTrue($workflow->tambahKomentar($id, $pelaporId, 'Pelapor Notif', 'Mohon segera dicek.'));
         $komentarTeknisi = $notif->getForUser($teknisiId);
         self::assertSame('komentar', $komentarTeknisi[0]['tipe']);
         self::assertStringContainsString('Pelapor Notif: Mohon segera dicek.', $komentarTeknisi[0]['pesan']);
+        self::assertSame('komentar', $notif->getForUser($adminId)[0]['tipe']);
         self::assertSame(0, $notif->countUnread($pelaporId));
 
-        // Komentar teknisi -> pelapor dapat; teknisi (aktor) tidak.
+        // Komentar teknisi -> pelapor & admin dapat; teknisi (aktor) tidak.
         self::assertTrue($notif->markAllRead($teknisiId));
+        self::assertTrue($notif->markAllRead($adminId));
+        self::assertTrue($notif->markAllRead($pelaporId));
         self::assertTrue($workflow->tambahKomentar($id, $teknisiId, 'Teknisi Notif', 'Sedang dicek.'));
         self::assertSame('komentar', $notif->getForUser($pelaporId)[0]['tipe']);
+        self::assertSame('komentar', $notif->getForUser($adminId)[0]['tipe']);
         self::assertSame(0, $notif->countUnread($teknisiId));
 
-        // Perubahan status -> pelapor & teknisi dapat; admin (aktor) tidak.
+        // Perubahan status -> pelapor dapat; aktor tidak; teknisi tidak ditugaskan.
         self::assertTrue($notif->markAllRead($pelaporId));
         self::assertTrue($notif->markAllRead($teknisiId));
         self::assertTrue($notif->markAllRead($adminId));
         $existing = $repo->getById($id);
         [$updateData, $updateErrors] = validateLaporanInput($this->conn, $this->ticketInput($unitId, [
             'status' => 'Proses',
-            'prioritas' => 'Tinggi',
         ]));
         self::assertSame([], $updateErrors);
         self::assertTrue($workflow->perbaruiLaporan($id, $updateData, $existing, $adminId, 'Admin Notif'));
@@ -104,8 +98,8 @@ final class NotifikasiTest extends DatabaseTestCase
         $notifPelapor = $notif->getForUser($pelaporId);
         self::assertSame('status', $notifPelapor[0]['tipe']);
         self::assertStringContainsString('Baru menjadi Dikerjakan', $notifPelapor[0]['pesan']);
-        self::assertSame('status', $notif->getForUser($teknisiId)[0]['tipe']);
         self::assertSame(0, $notif->countUnread($adminId));
+        self::assertSame(0, $notif->countUnread($teknisiId));
 
         // Hapus tiket -> notifikasi ikut terhapus.
         self::assertTrue($workflow->hapus($id));

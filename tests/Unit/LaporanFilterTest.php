@@ -17,7 +17,6 @@ final class LaporanFilterTest extends TestCase
             'search'   => '',
             'acc'      => '',
             'kategori' => '',
-            'teknisi'  => 0,
             'per_page' => 25,
             'page'     => 1,
         ], LaporanFilter::fromQuery([]));
@@ -31,7 +30,6 @@ final class LaporanFilterTest extends TestCase
             'search'   => 'printer',
             'acc'      => 'menunggu',
             'kategori' => 'Jaringan',
-            'teknisi'  => '7',
             'per_page' => '50',
             'page'     => '2',
         ]);
@@ -41,7 +39,6 @@ final class LaporanFilterTest extends TestCase
         self::assertSame('printer', $filter['search']);
         self::assertSame('menunggu', $filter['acc']);
         self::assertSame('Jaringan', $filter['kategori']);
-        self::assertSame(7, $filter['teknisi']);
         self::assertSame(50, $filter['per_page']);
         self::assertSame(2, $filter['page']);
     }
@@ -63,13 +60,11 @@ final class LaporanFilterTest extends TestCase
         $filter = LaporanFilter::fromQuery([
             'periode'  => 'bukan-periode',
             'kategori' => 'Kategori Tidak Ada',
-            'teknisi'  => '-5',
             'per_page' => 'abc',
             'page'     => '0',
         ]);
         self::assertSame('', $filter['periode']);
         self::assertSame('', $filter['kategori']);
-        self::assertSame(0, $filter['teknisi']);
         self::assertSame(25, $filter['per_page']);
         self::assertSame(1, $filter['page']);
     }

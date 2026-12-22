@@ -65,13 +65,6 @@ class LaporanRepository
             $params[] = $kategori;
         }
 
-        $teknisi = (int) ($filters['teknisi'] ?? 0);
-        if ($teknisi > 0) {
-            $where   .= ' AND lk.id_teknisi = ?';
-            $types   .= 'i';
-            $params[] = $teknisi;
-        }
-
         // Batas unit untuk role pelapor (server-side scoping).
         if (array_key_exists('unit_scope', $filters)) {
             $where   .= ' AND lk.id_ruangan = ?';
@@ -125,14 +118,11 @@ class LaporanRepository
                     lk.rincian_kerusakan AS kerusakan,
                     lk.uraian_kegiatan   AS uraian,
                     lk.status_penanganan,
-                    lk.prioritas,
                     lk.kirim_status,
                     lk.tgl_kirim,
                     lk.tgl_terima,
                     lk.id_pelapor,
-                    lk.id_teknisi,
                     pl.nama            AS nama_pelapor_tiket,
-                    tk.nama            AS nama_teknisi,
                     s.verify_uid,
                     s.nama_pelapor,
                     s.jabatan_pelapor,
@@ -153,8 +143,7 @@ class LaporanRepository
                 INNER JOIN ruangan r ON lk.id_ruangan = r.id
                 LEFT JOIN surat_kerusakan s ON s.id_laporan = lk.id
                 LEFT JOIN users u ON u.id = s.acc_oleh
-                LEFT JOIN users pl ON pl.id = lk.id_pelapor
-                LEFT JOIN users tk ON tk.id = lk.id_teknisi";
+                LEFT JOIN users pl ON pl.id = lk.id_pelapor";
     }
 
     /**
@@ -374,7 +363,6 @@ class LaporanRepository
                 b.nama_barang        AS barang,
                 r.nama_ruangan       AS urusan,
                 pl.nama            AS nama_pelapor_tiket,
-                tk.nama            AS nama_teknisi,
                 s.verify_uid,
                 s.nama_pelapor,
                 s.jabatan_pelapor,
@@ -396,7 +384,6 @@ class LaporanRepository
              LEFT JOIN surat_kerusakan s ON s.id_laporan = lk.id
              LEFT JOIN users u ON u.id = s.acc_oleh
              LEFT JOIN users pl ON pl.id = lk.id_pelapor
-             LEFT JOIN users tk ON tk.id = lk.id_teknisi
              WHERE lk.id = ?"
         );
 
@@ -552,15 +539,6 @@ class LaporanRepository
         return $stmt->execute();
     }
 
-    /** Tetapkan/lepas teknisi penanggung jawab tiket. */
-    public function setTeknisi(int $id, ?int $idTeknisi): bool
-    {
-        $stmt = $this->conn->prepare('UPDATE laporan_kerusakan SET id_teknisi = ? WHERE id = ?');
-        $stmt->bind_param('ii', $idTeknisi, $id);
-
-        return $stmt->execute();
-    }
-
     /** Ubah status secara atomik dari status lama ke status baru. */
     public function transisiStatus(int $id, string $dari, string $ke): bool
     {
@@ -572,15 +550,6 @@ class LaporanRepository
         $stmt->bind_param('sis', $ke, $id, $dari);
 
         return $stmt->execute() && $stmt->affected_rows === 1;
-    }
-
-    /** Ubah prioritas tiket. */
-    public function setPrioritas(int $id, string $prioritas): bool
-    {
-        $stmt = $this->conn->prepare('UPDATE laporan_kerusakan SET prioritas = ? WHERE id = ?');
-        $stmt->bind_param('si', $prioritas, $id);
-
-        return $stmt->execute();
     }
 
     /** Catat respons pertama petugas IT bila belum ada. */

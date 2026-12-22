@@ -140,13 +140,12 @@ $filterLabel = $filterParts ? implode(' · ', $filterParts) : 'Tanpa filter tamb
                     <th>Rincian Masalah / Keluhan</th>
                     <th>Uraian / Penanganan IT</th>
                     <th>Status</th>
-                    <th>Teknisi</th>
                     <th class="nowrap">Tgl Kirim/Terima</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (!$laporanList): ?>
-                    <tr><td class="empty" colspan="13">Tidak ada data untuk periode/filter ini.</td></tr>
+                    <tr><td class="empty" colspan="12">Tidak ada data untuk periode/filter ini.</td></tr>
                 <?php endif; ?>
                 <?php foreach ($laporanList as $i => $row): ?>
                     <tr>
@@ -161,7 +160,6 @@ $filterLabel = $filterParts ? implode(' · ', $filterParts) : 'Tanpa filter tamb
                         <td><?= htmlspecialchars($row['kerusakan']) ?></td>
                         <td><?= htmlspecialchars($row['uraian']) ?></td>
                         <td><?= htmlspecialchars(tiketStatusLabel((string) $row['status_penanganan'])) ?></td>
-                        <td><?= htmlspecialchars($row['nama_teknisi'] ?? '-') ?></td>
                         <td class="nowrap">
                             <?php if (!empty($row['tgl_kirim'])): ?>Kirim: <?= htmlspecialchars($fmtTanggal($row['tgl_kirim'])) ?><br><?php endif; ?>
                             <?php if (!empty($row['tgl_terima'])): ?>Terima: <?= htmlspecialchars($fmtTanggal($row['tgl_terima'])) ?><?php endif; ?>
