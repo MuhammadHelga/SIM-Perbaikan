@@ -14,9 +14,13 @@
  * Nilai di bawah adalah default sebelum JS berjalan — ubah teksnya di sana.
  *
  * $userList (opsional, disuntik route laporan): daftar user terdaftar untuk
- * dropdown nama pelapor. Jabatan terkunci mengikuti data user terpilih.
+ * dropdown nama pelapor. Hanya user role IT/teknis yang ditampilkan; jabatan
+ * terkunci mengikuti data user terpilih.
  */
-$suratUserList = $userList ?? [];
+$suratUserList = array_values(array_filter(
+    $userList ?? [],
+    static fn(array $u): bool => in_array($u['role'] ?? '', ['admin', 'teknisi'], true)
+));
 ?>
 <!-- ===== OVERLAY SURAT KERUSAKAN ===== -->
 <div class="modal-overlay" id="modal-surat-kerusakan">

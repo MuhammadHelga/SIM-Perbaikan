@@ -9,15 +9,31 @@ class suratKerusakanController
     private const JENIS_PEKERJAAN = ['Instalasi', 'Uji Fungsi', 'Training', 'Kalibrasi', 'Perbaikan', 'Pemeliharaan'];
     private const TINDAK_LANJUT = ['Penggantian spare part', 'Pengajuan barang baru', 'Dikirim ke vendor untuk perbaikan'];
 
+    private mysqli $conn;
     private LaporanRepository $laporan;
     private SuratKerusakanRepository $surat;
     private LaporanWorkflowService $workflow;
 
     public function __construct(mysqli $conn)
     {
+        $this->conn = $conn;
         $this->laporan = new LaporanRepository($conn);
         $this->surat = new SuratKerusakanRepository($conn);
         $this->workflow = new LaporanWorkflowService($conn);
+    }
+
+    /** Nama pelapor/penandatangan surat harus berasal dari user role IT atau teknisi. */
+    private function namaPetugasIt(string $nama): bool
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT 1 FROM users
+             WHERE nama = ? AND role IN ('admin', 'teknisi')
+             LIMIT 1"
+        );
+        $stmt->bind_param('s', $nama);
+        $stmt->execute();
+
+        return (bool) $stmt->get_result()->fetch_row();
     }
 
     private function userId(): ?int
@@ -131,6 +147,14 @@ class suratKerusakanController
         // Validasi sisi server: nama & jabatan penandatangan wajib terisi.
         if ($nama === '' || $jabatan === '') {
             flash('error', 'Nama dan jabatan penandatangan wajib diisi.');
+            redirect($basePath . '/laporan');
+        }
+
+        // Nama pelapor baru harus user role IT/teknisi; nama tersimpan lama
+        // tetap boleh dipertahankan saat reprint surat lama.
+        $namaLama = (string) ($laporan['nama_pelapor'] ?? '');
+        if (($mode === 'kirim' || $nama !== $namaLama) && !$this->namaPetugasIt($nama)) {
+            flash('error', 'Nama pelapor harus akun dengan role IT atau teknisi.');
             redirect($basePath . '/laporan');
         }
 
