@@ -580,5 +580,6 @@ require BASE_PATH . '/components/layout/header.php';
         'nama' => defined('SURAT_INSTANSI_NAMA') ? SURAT_INSTANSI_NAMA : 'RUMAH SAKIT AL- HUDA',
         'kota' => defined('SURAT_INSTANSI_KOTA') ? SURAT_INSTANSI_KOTA : 'Kabupaten/Kota BANYUWANGI'
     ], JSON_UNESCAPED_UNICODE) ?>;
+    window.TIKET_KATEGORI_BARANG_MAP = <?= json_encode(tiketKategoriBarangMap(), JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <?php require BASE_PATH . '/components/layout/footer.php'; ?>

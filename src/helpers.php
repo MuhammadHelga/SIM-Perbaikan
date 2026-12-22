@@ -77,6 +77,47 @@ function tiketKategoriOptions(): array
     ];
 }
 
+/**
+ * Pemetaan Kategori Masalah tiket ke nama Kategori Barang yang sesuai.
+ * Dipakai oleh form laporan dan validasi server.
+ *
+ * @return array<string, string[]>
+ */
+function tiketKategoriBarangMap(): array
+{
+    return [
+        'Hardware'          => ['Hardware', 'Printer', 'Scanner', 'CCTV'],
+        'Jaringan'          => ['Jaringan'],
+        'Aplikasi / SIMRS'  => ['Aplikasi'],
+        'Akun & Akses'      => ['Aplikasi', 'Lainnya'],
+        'Lainnya'           => ['Lainnya'],
+    ];
+}
+
+/** Apakah Kategori Barang cocok dengan Kategori Masalah tiket. */
+function tiketKategoriBarangCocok(string $kategoriTiket, string $kategoriBarang): bool
+{
+    $kategoriBarang = trim($kategoriBarang);
+    if ($kategoriBarang === '') {
+        return true; // data lama yang belum memiliki kategori
+    }
+
+    $map = tiketKategoriBarangMap();
+    $known = [];
+    foreach ($map as $allowed) {
+        foreach ($allowed as $nama) {
+            $known[$nama] = true;
+        }
+    }
+
+    // Kategori kustom di luar daftar standar dianggap bisa dipakai di Hardware/Lainnya.
+    if (!isset($known[$kategoriBarang])) {
+        return in_array($kategoriTiket, ['Hardware', 'Lainnya'], true);
+    }
+
+    return in_array($kategoriBarang, $map[$kategoriTiket] ?? [], true);
+}
+
 /** Hanya tiket kategori Hardware (perangkat fisik) yang dapat dikirim ke vendor. */
 function tiketBisaDikirimVendor(?string $kategori): bool
 {
@@ -189,11 +230,16 @@ function parseLocalDateTime(?string $value)
  *
  * @return array{0: array<string,mixed>, 1: string[]} [data bersih, daftar error]
  */
-function validateLaporanInput(mysqli $conn, array $input, ?string $existingJenisPoli = null, bool $allowNoAset = false): array
-{
+function validateLaporanInput(
+    mysqli $conn,
+    array $input,
+    ?string $existingJenisPoli = null,
+    bool $allowNoAset = false,
+    ?array $existingRow = null
+): array {
     if (!class_exists('LaporanValidator', false)) {
         require_once __DIR__ . '/validators/LaporanValidator.php';
     }
 
-    return LaporanValidator::validate($conn, $input, $existingJenisPoli, $allowNoAset);
+    return LaporanValidator::validate($conn, $input, $existingJenisPoli, $allowNoAset, $existingRow);
 }

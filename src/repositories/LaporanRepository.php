@@ -655,10 +655,14 @@ class LaporanRepository
     public function getBarang()
     {
         $stmt = $this->conn->prepare(
-            "SELECT id, nama_barang
-             FROM barang
-             WHERE aktif = 1
-             ORDER BY nama_barang ASC"
+            "SELECT b.id,
+                    b.nama_barang,
+                    b.id_kategori,
+                    COALESCE(kb.nama, b.kategori) AS nama_kategori
+             FROM barang b
+             LEFT JOIN kategori_barang kb ON kb.id = b.id_kategori
+             WHERE b.aktif = 1
+             ORDER BY b.nama_barang ASC"
         );
 
         $stmt->execute();

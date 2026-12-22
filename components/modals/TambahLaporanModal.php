@@ -93,7 +93,9 @@ $isPelapor = $isPelapor ?? false;
                         <select id="jenis_barang" name="barang_id">
                             <option value="" selected>— Tanpa aset / non-perangkat —</option>
                             <?php foreach (($barangList ?? []) as $barang): ?>
-                                <option value="<?= (int)$barang['id'] ?>"><?= htmlspecialchars($barang['nama_barang']) ?></option>
+                                <option value="<?= (int) $barang['id'] ?>"
+                                        data-id-kategori="<?= (int) ($barang['id_kategori'] ?? 0) ?>"
+                                        data-kategori="<?= htmlspecialchars((string) ($barang['nama_kategori'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($barang['nama_barang']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>

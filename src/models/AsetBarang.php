@@ -18,13 +18,16 @@ class AsetBarang
                 r.nama_ruangan,
                 a.id_barang,
                 b.nama_barang,
+                b.id_kategori,
+                COALESCE(kb.nama, b.kategori) AS kategori_barang,
                 a.serial_number,
                 a.tipe,
                 a.keterangan,
                 a.aktif
          FROM aset_barang a
          INNER JOIN ruangan r ON r.id = a.id_ruangan
-         INNER JOIN barang  b ON b.id = a.id_barang";
+         INNER JOIN barang  b ON b.id = a.id_barang
+         LEFT JOIN kategori_barang kb ON kb.id = b.id_kategori";
 
     public function __construct($conn)
     {
@@ -87,11 +90,13 @@ class AsetBarang
     {
         $stmt = $this->conn->prepare(
             "SELECT a.id, a.id_ruangan, r.nama_ruangan,
-                    a.id_barang, b.nama_barang, b.kategori,
+                    a.id_barang, b.nama_barang,
+                    COALESCE(kb.nama, b.kategori) AS kategori,
                     a.serial_number, a.tipe, a.keterangan, a.aktif, a.created_at
              FROM aset_barang a
              INNER JOIN ruangan r ON r.id = a.id_ruangan
              INNER JOIN barang  b ON b.id = a.id_barang
+             LEFT JOIN kategori_barang kb ON kb.id = b.id_kategori
              WHERE a.id = ?
              LIMIT 1"
         );

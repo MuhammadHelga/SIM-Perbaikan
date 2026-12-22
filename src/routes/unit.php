@@ -132,6 +132,7 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
 
             require_once __DIR__ . '/../controllers/ruanganController.php';
             require_once __DIR__ . '/../controllers/barangController.php';
+            require_once __DIR__ . '/../controllers/kategoriBarangController.php';
 
             $controller = $jenis === 'ruangan' ? new ruanganController($conn) : new barangController($conn);
             $label      = $jenis === 'ruangan' ? 'Data unit/ruangan' : 'Data barang';
@@ -139,19 +140,37 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
             $id   = (int) ($_POST['id'] ?? 0);
             $kode = trim($_POST['kode'] ?? '');
             $nama = trim($_POST['nama'] ?? '');
+            $idKategori = null;
+
+            if ($jenis === 'barang') {
+                $kategoriController = new kategoriBarangController($conn);
+                $idKategori = (int) ($_POST['id_kategori'] ?? 0);
+                $kategori = $idKategori > 0 ? $kategoriController->show($idKategori) : null;
+
+                if ($nama === '') {
+                    flash('error', 'Nama barang wajib diisi.');
+                    redirect($basePath . '/unit');
+                }
+                if (!$kategori || (int) ($kategori['aktif'] ?? 1) !== 1) {
+                    flash('error', 'Kategori barang wajib dipilih.');
+                    redirect($basePath . '/unit');
+                }
+            }
 
             if ($nama !== '') {
                 try {
                     if ($id > 0) {
-                        $controller->update($id, $kode, $nama);
+                        $controller->update($id, $kode, $nama, $idKategori);
                         flash('success', $label . ' berhasil diperbarui.');
                     } else {
-                        $controller->store($kode, $nama);
+                        $controller->store($kode, $nama, $idKategori);
                         flash('success', $label . ' berhasil ditambahkan.');
                     }
                 } catch (mysqli_sql_exception $e) {
                     flash('error', 'Gagal menyimpan: kode mungkin sudah dipakai.');
                 }
+            } else {
+                flash('error', 'Nama wajib diisi.');
             }
         }
 
@@ -212,6 +231,134 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
 
     $router->any('/unit/aset/simpan', function () use ($handleAsetSimpan) {
         $handleAsetSimpan();
+    });
+
+    // ===== Master Kategori Barang =====
+    $router->any('/unit/kategori/simpan', function () use ($conn, $basePath) {
+        requireRole($basePath, ['admin', 'teknisi']);
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!csrfValid()) {
+                flash('error', 'Sesi tidak valid. Silakan coba lagi.');
+                redirect($basePath . '/unit');
+            }
+
+            require_once __DIR__ . '/../controllers/kategoriBarangController.php';
+            $controller = new kategoriBarangController($conn);
+            $id = (int) ($_POST['id'] ?? 0);
+            $nama = mb_substr(trim((string) ($_POST['nama'] ?? '')), 0, 80);
+            $urutanRaw = trim((string) ($_POST['urutan'] ?? ''));
+            $existing = $id > 0 ? $controller->show($id) : null;
+
+            if ($id > 0 && !$existing) {
+                flash('error', 'Kategori barang tidak ditemukan.');
+                redirect($basePath . '/unit');
+            }
+            if ($nama === '') {
+                flash('error', 'Nama kategori wajib diisi.');
+                redirect($basePath . '/unit');
+            }
+            if ($controller->namaExists($nama, $id)) {
+                flash('error', 'Nama kategori "' . $nama . '" sudah ada.');
+                redirect($basePath . '/unit');
+            }
+
+            if ($urutanRaw === '') {
+                $urutan = $existing ? (int) $existing['urutan'] : $controller->nextUrutan();
+            } elseif (preg_match('/^\d+$/', $urutanRaw) !== 1) {
+                flash('error', 'Urutan kategori harus berupa angka.');
+                redirect($basePath . '/unit');
+            } else {
+                $urutan = min(9999, (int) $urutanRaw);
+            }
+
+            try {
+                if ($id > 0) {
+                    $controller->update($id, $nama, $urutan);
+                    flash('success', 'Kategori barang berhasil diperbarui.');
+                } else {
+                    $controller->store($nama, $urutan);
+                    flash('success', 'Kategori barang berhasil ditambahkan.');
+                }
+            } catch (mysqli_sql_exception $e) {
+                flash('error', 'Gagal menyimpan kategori barang.');
+            }
+        }
+
+        redirect($basePath . '/unit');
+    });
+
+    $router->any('/unit/kategori/hapus/{id:\d+}', function (array $params) use ($conn, $basePath) {
+        requireRole($basePath, ['admin', 'teknisi']);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrfValid()) {
+            flash('error', 'Permintaan tidak valid. Silakan coba lagi.');
+            redirect($basePath . '/unit');
+        }
+
+        require_once __DIR__ . '/../controllers/kategoriBarangController.php';
+        $controller = new kategoriBarangController($conn);
+        $id = (int) $params['id'];
+        if (!$controller->show($id)) {
+            flash('error', 'Kategori barang tidak ditemukan.');
+            redirect($basePath . '/unit');
+        }
+        $dipakai = $controller->countUsed($id);
+        if ($dipakai > 0) {
+            flash('error', "Tidak bisa dinonaktifkan: kategori masih dipakai oleh {$dipakai} barang.");
+            redirect($basePath . '/unit');
+        }
+
+        $controller->destroy($id);
+        flash('success', 'Kategori barang berhasil dinonaktifkan.');
+        redirect($basePath . '/unit');
+    });
+
+    $router->any('/unit/kategori/aktifkan/{id:\d+}', function (array $params) use ($conn, $basePath) {
+        requireRole($basePath, ['admin', 'teknisi']);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrfValid()) {
+            flash('error', 'Permintaan tidak valid. Silakan coba lagi.');
+            redirect($basePath . '/unit');
+        }
+
+        require_once __DIR__ . '/../controllers/kategoriBarangController.php';
+        $controller = new kategoriBarangController($conn);
+        $id = (int) $params['id'];
+        if (!$controller->show($id)) {
+            flash('error', 'Kategori barang tidak ditemukan.');
+            redirect($basePath . '/unit');
+        }
+        $controller->restore($id);
+        flash('success', 'Kategori barang berhasil diaktifkan kembali.');
+        redirect($basePath . '/unit');
+    });
+
+    $router->any('/unit/kategori/hapus-permanen/{id:\d+}', function (array $params) use ($conn, $basePath) {
+        requireRole($basePath, ['admin', 'teknisi']);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrfValid()) {
+            flash('error', 'Permintaan tidak valid. Silakan coba lagi.');
+            redirect($basePath . '/unit');
+        }
+
+        require_once __DIR__ . '/../controllers/kategoriBarangController.php';
+        $controller = new kategoriBarangController($conn);
+        $id = (int) $params['id'];
+        if (!$controller->show($id)) {
+            flash('error', 'Kategori barang tidak ditemukan.');
+            redirect($basePath . '/unit');
+        }
+        $dipakai = $controller->countUsed($id);
+        if ($dipakai > 0) {
+            flash('error', "Tidak bisa dihapus permanen: kategori masih dipakai oleh {$dipakai} barang.");
+            redirect($basePath . '/unit');
+        }
+
+        try {
+            $controller->destroyPermanent($id);
+            flash('success', 'Kategori barang berhasil dihapus permanen.');
+        } catch (mysqli_sql_exception $e) {
+            flash('error', 'Gagal menghapus kategori barang.');
+        }
+        redirect($basePath . '/unit');
     });
 
     // Nonaktifkan aset (soft-delete): laporan yang pernah memakainya tetap utuh.
@@ -285,9 +432,11 @@ return function (Router $router, mysqli $conn, string $basePath, AuthService $au
         require_once __DIR__ . '/../controllers/ruanganController.php';
         require_once __DIR__ . '/../controllers/barangController.php';
         require_once __DIR__ . '/../controllers/asetBarangController.php';
+        require_once __DIR__ . '/../controllers/kategoriBarangController.php';
 
         $ruanganList = (new ruanganController($conn))->indexAll()->fetch_all(MYSQLI_ASSOC);
         $barangList  = (new barangController($conn))->indexAll()->fetch_all(MYSQLI_ASSOC);
+        $kategoriList = (new kategoriBarangController($conn))->indexAll()->fetch_all(MYSQLI_ASSOC);
         $asetList    = (new asetBarangController($conn))->indexAll();
 
         // Dropdown pada form aset hanya menampilkan ruangan/barang yang aktif.

@@ -172,7 +172,7 @@ require BASE_PATH . '/components/layout/header.php';
                         <h3>Laporan Pengiriman Perangkat ke Vendor</h3>
                         <span class="text-muted">Tahun <?= (int) $dashboard['tahun'] ?></span>
                     </div>
-                    <p>Rekap bulanan perangkat yang dikirim ke vendor berdasarkan kategori perangkat (Hardware, Printer, Scanner, CCTV)</p>
+                    <p>Rekap bulanan perangkat yang dikirim ke vendor berdasarkan kategori barang yang dikelola</p>
                 </div>
                 <?php
                     $vendorTahun = (int) $dashboard['tahun'];

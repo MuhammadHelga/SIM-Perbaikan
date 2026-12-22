@@ -28,14 +28,14 @@ class barangController
         return $this->barang->getById($id);
     }
 
-    public function store($kode_barang, $nama_barang)
+    public function store($kode_barang, $nama_barang, $id_kategori = null)
     {
-        return $this->barang->create($kode_barang, $nama_barang);
+        return $this->barang->create($kode_barang, $nama_barang, $id_kategori);
     }
 
-    public function update($id, $kode_barang, $nama_barang)
+    public function update($id, $kode_barang, $nama_barang, $id_kategori = null)
     {
-        return $this->barang->update($id, $kode_barang, $nama_barang);
+        return $this->barang->update($id, $kode_barang, $nama_barang, $id_kategori);
     }
 
     /** Soft-delete: nonaktifkan barang. */

@@ -41,11 +41,23 @@ function initUnitTableSync(scrollId, headId) {
 }
 
 
+function setUnitKategoriVisibility(show) {
+    const group = document.getElementById('unit-kategori-group');
+    const select = document.getElementById('unit-kategori');
+    if (group) group.hidden = !show;
+    if (select) {
+        select.disabled = !show;
+        select.required = show;
+        if (!show) select.value = '';
+    }
+}
+
 function openUnitModal(jenis) {
     const form = document.getElementById('form-unit');
     form.reset();
     document.getElementById('unit-id').value = '';
     form.action = (window.BASE_URL || '') + '/unit/' + jenis + '/simpan';
+    setUnitKategoriVisibility(jenis === 'barang');
 
     document.getElementById('unitModalIcon').textContent = UNIT_ICON[jenis] || 'add_circle';
     document.getElementById('unitModalTitle').textContent = 'Tambah ' + (UNIT_LABEL[jenis] || 'Data');
@@ -61,6 +73,11 @@ function openUnitEdit(btn) {
     document.getElementById('unit-id').value   = btn.dataset.id || '';
     document.getElementById('unit-kode').value = btn.dataset.kode || '';
     document.getElementById('unit-nama').value = btn.dataset.nama || '';
+    setUnitKategoriVisibility(jenis === 'barang');
+    if (jenis === 'barang') {
+        const kategoriSelect = document.getElementById('unit-kategori');
+        if (kategoriSelect) kategoriSelect.value = btn.dataset.idKategori || '';
+    }
     form.action = (window.BASE_URL || '') + '/unit/' + jenis + '/simpan';
 
     document.getElementById('unitModalIcon').textContent = 'edit';
@@ -105,6 +122,74 @@ function confirmUnitPurge(jenis, id, nama) {
         variant: 'red',
         onConfirm: function () {
             postAction((window.BASE_URL || '') + '/unit/' + jenis + '/hapus-permanen/' + id);
+        }
+    });
+}
+
+// ===== Master Kategori Barang =====
+
+function openKategoriModal() {
+    resetKategoriForm();
+    openModal('modal-kategori');
+}
+
+function resetKategoriForm() {
+    const form = document.getElementById('form-kategori');
+    if (form) form.reset();
+    const idField = document.getElementById('kategori-id');
+    const submitLabel = document.getElementById('kategoriSubmitLabel');
+    const cancelEdit = document.getElementById('kategoriCancelEdit');
+    const namaInput = document.getElementById('kategori-nama');
+    if (idField) idField.value = '';
+    if (submitLabel) submitLabel.textContent = 'Simpan Kategori';
+    if (cancelEdit) cancelEdit.style.display = 'none';
+    if (namaInput) namaInput.focus();
+}
+
+function editKategori(btn) {
+    document.getElementById('kategori-id').value = btn.dataset.id || '';
+    document.getElementById('kategori-nama').value = btn.dataset.nama || '';
+    document.getElementById('kategori-urutan').value = btn.dataset.urutan || '';
+    document.getElementById('kategoriSubmitLabel').textContent = 'Perbarui Kategori';
+    document.getElementById('kategoriCancelEdit').style.display = 'inline-flex';
+    document.getElementById('kategori-nama').focus();
+}
+
+function confirmKategoriDelete(id, nama) {
+    openConfirmModal({
+        icon: 'block',
+        title: 'Nonaktifkan Kategori',
+        text: 'Nonaktifkan kategori "' + nama + '"? Kategori yang masih dipakai barang tidak bisa dinonaktifkan.',
+        confirmLabel: 'Ya, Nonaktifkan',
+        variant: 'red',
+        onConfirm: function () {
+            postAction((window.BASE_URL || '') + '/unit/kategori/hapus/' + id);
+        }
+    });
+}
+
+function confirmKategoriRestore(id, nama) {
+    openConfirmModal({
+        icon: 'restart_alt',
+        title: 'Aktifkan Kategori',
+        text: 'Aktifkan kembali kategori "' + nama + '"?',
+        confirmLabel: 'Ya, Aktifkan',
+        variant: 'green',
+        onConfirm: function () {
+            postAction((window.BASE_URL || '') + '/unit/kategori/aktifkan/' + id);
+        }
+    });
+}
+
+function confirmKategoriPurge(id, nama) {
+    openConfirmModal({
+        icon: 'delete_forever',
+        title: 'Hapus Permanen Kategori',
+        text: 'Hapus permanen kategori "' + nama + '"? Tindakan ini tidak bisa dibatalkan.',
+        confirmLabel: 'Ya, Hapus Permanen',
+        variant: 'red',
+        onConfirm: function () {
+            postAction((window.BASE_URL || '') + '/unit/kategori/hapus-permanen/' + id);
         }
     });
 }

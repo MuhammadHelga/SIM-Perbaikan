@@ -60,16 +60,68 @@ final class LaporanValidatorTest extends DatabaseTestCase
 
     public function testCategoryIsValidatedAndDefaultsToHardware(): void
     {
+        $jaringanBarang = $this->createBarang('Jaringan Uji', null, 'Jaringan');
         [$data, $errors] = validateLaporanInput($this->conn, $this->validInput([
             'kategori' => 'Jaringan',
+            'barang_id' => $jaringanBarang,
+            'aset_id' => 0,
+            'no_seri' => '',
+            'tipe_barang' => '',
         ]));
         self::assertSame([], $errors);
         self::assertSame('Jaringan', $data['kategori']);
+        self::assertSame($jaringanBarang, $data['barang_id']);
 
         [, $invalidErrors] = validateLaporanInput($this->conn, $this->validInput([
             'kategori' => 'Kategori Ngawur',
         ]));
         self::assertContains('Kategori tiket tidak valid.', $invalidErrors);
+    }
+
+    public function testBarangCategoryMustMatchKategoriMasalah(): void
+    {
+        // Barang default kategori Hardware tidak cocok dengan Aplikasi / SIMRS.
+        [, $errors] = validateLaporanInput($this->conn, $this->validInput([
+            'kategori' => 'Aplikasi / SIMRS',
+        ]));
+        self::assertContains('Jenis barang tidak sesuai dengan kategori masalah.', $errors);
+
+        // Boleh tanpa aset selama master barangnya berkategori Aplikasi.
+        $appBarang = $this->createBarang('SIMRS Uji', null, 'Aplikasi');
+        [$data, $appErrors] = validateLaporanInput($this->conn, $this->validInput([
+            'kategori' => 'Aplikasi / SIMRS',
+            'barang_id' => $appBarang,
+            'aset_id' => 0,
+            'no_seri' => '',
+            'tipe_barang' => '',
+        ]));
+        self::assertSame([], $appErrors);
+        self::assertSame($appBarang, $data['barang_id']);
+        self::assertSame('Aplikasi / SIMRS', $data['kategori']);
+
+        // Akun & Akses juga menerima barang kategori Aplikasi/Lainnya.
+        $lainBarang = $this->createBarang('Lainnya Uji', null, 'Lainnya');
+        [$akunData, $akunErrors] = validateLaporanInput($this->conn, $this->validInput([
+            'kategori' => 'Akun & Akses',
+            'barang_id' => $lainBarang,
+            'aset_id' => 0,
+            'no_seri' => '',
+            'tipe_barang' => '',
+        ]));
+        self::assertSame([], $akunErrors);
+        self::assertSame($lainBarang, $akunData['barang_id']);
+
+        // Pasangan lama yang tidak berubah tetap boleh disimpan saat edit.
+        $legacyRow = ['id_barang' => $this->barangId, 'kategori' => 'Aplikasi / SIMRS'];
+        [$legacyData, $legacyErrors] = validateLaporanInput(
+            $this->conn,
+            $this->validInput(['kategori' => 'Aplikasi / SIMRS']),
+            null,
+            false,
+            $legacyRow
+        );
+        self::assertSame([], $legacyErrors);
+        self::assertSame($this->barangId, $legacyData['barang_id']);
     }
 
     public function testAssetIsOptionalForNonPerangkatTicket(): void

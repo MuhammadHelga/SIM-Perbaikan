@@ -2,8 +2,20 @@
 $ruanganList  = $ruanganList ?? [];
 $barangList   = $barangList ?? [];
 $asetList     = $asetList ?? [];
+$kategoriList = $kategoriList ?? [];
 $ruanganAktifList = $ruanganAktifList ?? $ruanganList;
 $barangAktifList  = $barangAktifList ?? $barangList;
+$kategoriAktifList = array_values(array_filter(
+    $kategoriList,
+    static fn(array $k): bool => (int) ($k['aktif'] ?? 1) === 1
+));
+$kategoriUsage = [];
+foreach ($barangList as $b) {
+    $kid = (int) ($b['id_kategori'] ?? 0);
+    if ($kid > 0) {
+        $kategoriUsage[$kid] = ($kategoriUsage[$kid] ?? 0) + 1;
+    }
+}
 
 $totalRuangan = 0;
 foreach ($ruanganList as $r) {
@@ -179,6 +191,9 @@ require BASE_PATH . '/components/layout/header.php';
                             <input type="checkbox" id="toggleNonaktifBarang">
                             <span>Tampilkan nonaktif</span>
                         </label>
+                        <button class="btn btn-outline" onclick="openKategoriModal()">
+                            <span class="material-symbols-outlined">category</span> Kelola Kategori
+                        </button>
                         <button class="btn btn-primary" onclick="openUnitModal('barang')">
                             <span class="material-symbols-outlined">add_circle</span> Tambah Barang
                         </button>
@@ -187,16 +202,18 @@ require BASE_PATH . '/components/layout/header.php';
                 <div class="unit-head-wrap" id="barangHeadWrap">
                     <table class="data-table">
                         <colgroup>
-                            <col style="width:10%">
-                            <col style="width:25%">
-                            <col style="width:45%">
-                            <col style="width:20%">
+                            <col style="width:8%">
+                            <col style="width:18%">
+                            <col style="width:30%">
+                            <col style="width:22%">
+                            <col style="width:22%">
                         </colgroup>
                         <thead>
                             <tr>
                                 <th>No</th>
                                 <th>Kode</th>
                                 <th>Nama Barang</th>
+                                <th>Kategori</th>
                                 <th>Aksi</th>
                             </tr>
                         </thead>
@@ -205,14 +222,15 @@ require BASE_PATH . '/components/layout/header.php';
                 <div class="table-responsive" id="barangScroll">
                     <table class="data-table">
                         <colgroup>
-                            <col style="width:10%">
-                            <col style="width:25%">
-                            <col style="width:45%">
-                            <col style="width:20%">
+                            <col style="width:8%">
+                            <col style="width:18%">
+                            <col style="width:30%">
+                            <col style="width:22%">
+                            <col style="width:22%">
                         </colgroup>
                         <tbody>
                             <?php if (!$barangList): ?>
-                                <tr><td colspan="4">Belum ada data.</td></tr>
+                                <tr><td colspan="5">Belum ada data.</td></tr>
                             <?php endif; ?>
                             <?php foreach ($barangList as $i => $b): $isAktif = (int) ($b['aktif'] ?? 1) === 1; ?>
                                 <tr class="<?= $isAktif ? '' : 'row-inactive' ?>">
@@ -222,12 +240,17 @@ require BASE_PATH . '/components/layout/header.php';
                                         <?= htmlspecialchars($b['nama_barang']) ?>
                                         <?php if (!$isAktif): ?><span class="aset-status aset-status--nonaktif">Nonaktif</span><?php endif; ?>
                                     </td>
+                                    <td>
+                                        <?php $kategoriNama = trim((string) ($b['nama_kategori'] ?? $b['kategori'] ?? '')); ?>
+                                        <?= $kategoriNama !== '' ? htmlspecialchars($kategoriNama) : '-' ?>
+                                    </td>
                                     <td class="action-buttons">
                                         <button type="button" class="icon-action text-warning" title="Edit"
                                             data-jenis="barang"
                                             data-id="<?= (int)$b['id'] ?>"
                                             data-kode="<?= htmlspecialchars($b['kode_barang'] ?? '', ENT_QUOTES) ?>"
                                             data-nama="<?= htmlspecialchars($b['nama_barang'], ENT_QUOTES) ?>"
+                                            data-id-kategori="<?= (int) ($b['id_kategori'] ?? 0) ?>"
                                             onclick="openUnitEdit(this)">
                                             <span class="material-symbols-outlined">edit</span>
                                         </button>
@@ -402,6 +425,20 @@ require BASE_PATH . '/components/layout/header.php';
                     </div>
                 </div>
 
+                <div class="form-group" id="unit-kategori-group" hidden>
+                    <label for="unit-kategori">Kategori Barang</label>
+                    <div class="input-icon-wrapper">
+                        <span class="material-symbols-outlined field-icon">category</span>
+                        <select id="unit-kategori" name="id_kategori" disabled>
+                            <option value="" disabled selected>Pilih Kategori Barang</option>
+                            <?php foreach ($kategoriAktifList as $k): ?>
+                                <option value="<?= (int) $k['id'] ?>"><?= htmlspecialchars((string) $k['nama'], ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <small class="form-hint">Kategori ini menjadi acuan kolom pada Laporan Pengiriman Perangkat ke Vendor.</small>
+                </div>
+
                 <div class="form-actions">
                     <button type="button" class="btn btn-outline" onclick="closeModal('modal-unit')">Batal</button>
                     <button type="submit" class="btn-simpan">
@@ -488,6 +525,123 @@ require BASE_PATH . '/components/layout/header.php';
                     <button type="submit" class="btn-simpan">
                         <span class="material-symbols-outlined">save</span> Simpan
                     </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal kelola kategori barang -->
+    <div class="modal-overlay" id="modal-kategori">
+        <div class="form-card form-card--kategori">
+            <div class="form-header">
+                <div class="header-icon">
+                    <span class="material-symbols-outlined">category</span>
+                </div>
+                <div class="header-text">
+                    <h2>Kelola Kategori Barang</h2>
+                    <p>Tambah, ubah, atau nonaktifkan kategori barang</p>
+                </div>
+                <button type="button" class="modal-close" onclick="closeModal('modal-kategori')" aria-label="Tutup">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <form method="post" class="form-body" id="form-kategori" action="<?= BASE_URL ?>/unit/kategori/simpan">
+                <?= csrfField() ?>
+                <input type="hidden" name="id" id="kategori-id" value="">
+
+                <div class="form-row kategori-form-row">
+                    <div class="form-group">
+                        <label for="kategori-nama">Nama Kategori</label>
+                        <div class="input-icon-wrapper">
+                            <span class="material-symbols-outlined field-icon">category</span>
+                            <input type="text" id="kategori-nama" name="nama" placeholder="Contoh: Printer / Proyektor" maxlength="80" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="kategori-urutan">Urutan</label>
+                        <div class="input-icon-wrapper">
+                            <span class="material-symbols-outlined field-icon">sort</span>
+                            <input type="number" id="kategori-urutan" name="urutan" min="0" max="9999" placeholder="Otomatis">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions kategori-form-actions">
+                    <button type="button" class="btn btn-outline" id="kategoriCancelEdit" onclick="resetKategoriForm()" style="display:none;">Batal Edit</button>
+                    <button type="submit" class="btn-simpan" id="kategoriSubmitBtn">
+                        <span class="material-symbols-outlined">save</span> <span id="kategoriSubmitLabel">Simpan Kategori</span>
+                    </button>
+                </div>
+
+                <div class="kategori-list-section">
+                    <h3 class="form-section-title">Daftar Kategori</h3>
+                    <div class="kategori-table-wrap">
+                        <table class="data-table kategori-table">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Nama Kategori</th>
+                                    <th>Urutan</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if (!$kategoriList): ?>
+                                    <tr><td colspan="5" class="text-center">Belum ada kategori.</td></tr>
+                                <?php endif; ?>
+                                <?php foreach ($kategoriList as $i => $k): ?>
+                                    <?php
+                                        $kid = (int) $k['id'];
+                                        $isAktifKategori = (int) ($k['aktif'] ?? 1) === 1;
+                                        $dipakai = (int) ($kategoriUsage[$kid] ?? 0);
+                                    ?>
+                                    <tr class="<?= $isAktifKategori ? '' : 'row-inactive-kategori' ?>">
+                                        <td><?= $i + 1 ?></td>
+                                        <td><?= htmlspecialchars((string) $k['nama'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td><?= (int) ($k['urutan'] ?? 0) ?></td>
+                                        <td>
+                                            <span class="aset-status <?= $isAktifKategori ? 'aset-status--aktif' : 'aset-status--nonaktif' ?>">
+                                                <?= $isAktifKategori ? 'Aktif' : 'Nonaktif' ?>
+                                            </span>
+                                            <?php if ($dipakai > 0): ?>
+                                                <span class="kategori-usage" title="Jumlah barang yang memakai kategori ini"><?= $dipakai ?> barang</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="action-buttons">
+                                            <button type="button" class="icon-action text-warning" title="Edit"
+                                                data-id="<?= $kid ?>"
+                                                data-nama="<?= htmlspecialchars((string) $k['nama'], ENT_QUOTES) ?>"
+                                                data-urutan="<?= (int) ($k['urutan'] ?? 0) ?>"
+                                                onclick="editKategori(this)">
+                                                <span class="material-symbols-outlined">edit</span>
+                                            </button>
+                                            <?php if ($isAktifKategori): ?>
+                                                <?php if ($dipakai === 0): ?>
+                                                    <button type="button" class="icon-action text-danger" title="Nonaktifkan"
+                                                        onclick="confirmKategoriDelete(<?= $kid ?>, <?= jsString((string) $k['nama']) ?>)">
+                                                        <span class="material-symbols-outlined">block</span>
+                                                    </button>
+                                                <?php endif; ?>
+                                            <?php else: ?>
+                                                <button type="button" class="icon-action text-success" title="Aktifkan kembali"
+                                                    onclick="confirmKategoriRestore(<?= $kid ?>, <?= jsString((string) $k['nama']) ?>)">
+                                                    <span class="material-symbols-outlined">restart_alt</span>
+                                                </button>
+                                                <?php if ($dipakai === 0): ?>
+                                                    <button type="button" class="icon-action text-danger" title="Hapus permanen"
+                                                        onclick="confirmKategoriPurge(<?= $kid ?>, <?= jsString((string) $k['nama']) ?>)">
+                                                        <span class="material-symbols-outlined">delete_forever</span>
+                                                    </button>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </form>
         </div>

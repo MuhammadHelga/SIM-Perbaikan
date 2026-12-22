@@ -93,6 +93,31 @@ final class HelpersTest extends TestCase
         self::assertFalse(tiketBisaDikirimVendor('Lainnya'));
     }
 
+    public function testKategoriMasalahBarangMapping(): void
+    {
+        self::assertTrue(tiketKategoriBarangCocok('Hardware', 'Hardware'));
+        self::assertTrue(tiketKategoriBarangCocok('Hardware', 'Printer'));
+        self::assertTrue(tiketKategoriBarangCocok('Hardware', 'Scanner'));
+        self::assertTrue(tiketKategoriBarangCocok('Hardware', 'CCTV'));
+        self::assertFalse(tiketKategoriBarangCocok('Hardware', 'Aplikasi'));
+
+        self::assertTrue(tiketKategoriBarangCocok('Jaringan', 'Jaringan'));
+        self::assertFalse(tiketKategoriBarangCocok('Jaringan', 'Hardware'));
+
+        self::assertTrue(tiketKategoriBarangCocok('Aplikasi / SIMRS', 'Aplikasi'));
+        self::assertFalse(tiketKategoriBarangCocok('Aplikasi / SIMRS', 'Hardware'));
+
+        self::assertTrue(tiketKategoriBarangCocok('Akun & Akses', 'Aplikasi'));
+        self::assertTrue(tiketKategoriBarangCocok('Akun & Akses', 'Lainnya'));
+        self::assertFalse(tiketKategoriBarangCocok('Akun & Akses', 'Printer'));
+
+        self::assertTrue(tiketKategoriBarangCocok('Lainnya', 'Lainnya'));
+        self::assertTrue(tiketKategoriBarangCocok('Hardware', 'Proyektor'));
+        self::assertFalse(tiketKategoriBarangCocok('Aplikasi / SIMRS', 'Proyektor'));
+        // Data lama tanpa kategori barang tidak ditolak.
+        self::assertTrue(tiketKategoriBarangCocok('Jaringan', ''));
+    }
+
     public function testAssetUrlAddsCacheBusterForExistingFile(): void
     {
         $url = assetUrl('/css/theme.css');

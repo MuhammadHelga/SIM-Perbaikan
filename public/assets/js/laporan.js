@@ -26,7 +26,14 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     const jenisBarangSelect = document.getElementById('jenis_barang');
     if (jenisBarangSelect) {
-        jenisBarangSelect.addEventListener('change', syncSerialOptions);
+        jenisBarangSelect.addEventListener('change', function () {
+            syncKategoriDariBarang();
+            syncSerialOptions();
+        });
+    }
+    const kategoriMasalahSelect = document.getElementById('kategori');
+    if (kategoriMasalahSelect) {
+        kategoriMasalahSelect.addEventListener('change', onKategoriMasalahChange);
     }
     const noSeriSelect = document.getElementById('no_seri');
     if (noSeriSelect) {
@@ -100,13 +107,13 @@ function openTambahModal() {
     clearLaporanComments();
     clearLegacyJenisPoliOption();
     form.reset();
-    updateJenisPoliVisibility();
-    refreshBarangOptions();
     document.getElementById('form-laporan-id').value = '';
-    document.getElementById('waktu_kejadian').value = getCurrentLocalDateTime();
-    setRecordedAt(null);
     const kategori = document.getElementById('kategori');
     if (kategori) kategori.value = 'Hardware';
+    updateJenisPoliVisibility();
+    refreshBarangOptions();
+    document.getElementById('waktu_kejadian').value = getCurrentLocalDateTime();
+    setRecordedAt(null);
     form.action = (window.BASE_URL || '') + '/laporan/simpan';
 
     refreshAllCustomSelects();
@@ -437,19 +444,24 @@ function fillFormWithData(row) {
     }
     jenisPoli.value = jenisPoliValue;
 
-    refreshBarangOptions({ preserveValue: row.barang });
+    const kategori = document.getElementById('kategori');
+    if (kategori) kategori.value = row.kategori || 'Hardware';
+
+    refreshBarangOptions({ preserveValue: row.barang, allowPreserveFallback: true });
     const jenisBarang = document.getElementById('jenis_barang');
     const rowBarangName = String(row.barang || '').trim();
-    if (rowBarangName && !hasOptionByText(jenisBarang, rowBarangName)) {
-        jenisBarang.add(new Option(row.barang, row.barang_id || '', false, true));
+    const rowBarangId = row.barang_id != null ? String(row.barang_id) : '';
+    if (rowBarangId !== '' && Array.from(jenisBarang.options).some(opt => opt.value === rowBarangId)) {
+        jenisBarang.value = rowBarangId;
+    } else if (rowBarangName && !hasOptionByText(jenisBarang, rowBarangName)) {
+        jenisBarang.add(new Option(row.barang, rowBarangId, false, true));
+        jenisBarang.value = rowBarangId;
+    } else {
+        selectOptionByText('jenis_barang', row.barang);
     }
-    selectOptionByText('jenis_barang', row.barang);
 
     syncSerialOptions();
     restoreSerialFromRow(row);
-
-    const kategori = document.getElementById('kategori');
-    if (kategori) kategori.value = row.kategori || 'Hardware';
 
     document.getElementById('rincian_kerusakan').value = row.kerusakan || '';
     document.getElementById('uraian_kegiatan').value = row.uraian || '';
@@ -504,6 +516,96 @@ function getAsetData() {
     try { return JSON.parse(el.textContent); } catch (e) { return []; }
 }
 
+const TIKET_KATEGORI_BARANG_MAP_DEFAULT = {
+    'Hardware': ['Hardware', 'Printer', 'Scanner', 'CCTV'],
+    'Jaringan': ['Jaringan'],
+    'Aplikasi / SIMRS': ['Aplikasi'],
+    'Akun & Akses': ['Aplikasi', 'Lainnya'],
+    'Lainnya': ['Lainnya'],
+};
+
+function getTiketKategoriBarangMap() {
+    return window.TIKET_KATEGORI_BARANG_MAP || TIKET_KATEGORI_BARANG_MAP_DEFAULT;
+}
+
+function isKategoriBarangCocok(kategoriTiket, kategoriBarang) {
+    const katBarang = String(kategoriBarang || '').trim();
+    if (katBarang === '') return true;
+    const map = getTiketKategoriBarangMap();
+    const known = new Set();
+    Object.keys(map).forEach(function (key) {
+        (map[key] || []).forEach(function (nama) { known.add(nama); });
+    });
+    if (!known.has(katBarang)) {
+        return kategoriTiket === 'Hardware' || kategoriTiket === 'Lainnya';
+    }
+    return (map[kategoriTiket] || []).includes(katBarang);
+}
+
+function kategoriMasalahUntukBarang(kategoriBarang) {
+    const order = ['Hardware', 'Jaringan', 'Aplikasi / SIMRS', 'Lainnya', 'Akun & Akses'];
+    for (const kategoriTiket of order) {
+        if (isKategoriBarangCocok(kategoriTiket, kategoriBarang)) return kategoriTiket;
+    }
+    return 'Lainnya';
+}
+
+function getBarangMasterData(select) {
+    if (!select || !select._fullOptions) return [];
+    return select._fullOptions
+        .filter(function (opt) { return opt.value !== ''; })
+        .map(function (opt) {
+            return {
+                id: String(opt.value),
+                nama: opt.textContent.trim(),
+                kategori: String(opt.dataset.kategori || '').trim(),
+            };
+        });
+}
+
+function onKategoriMasalahChange() {
+    const kategori = document.getElementById('kategori');
+    const select = document.getElementById('jenis_barang');
+    if (!kategori || !select) return;
+
+    const currentOpt = select.options[select.selectedIndex];
+    let preserve = '';
+    if (currentOpt && currentOpt.value !== '') {
+        const katBarang = String(currentOpt.dataset.kategori || '').trim();
+        if (isKategoriBarangCocok(kategori.value || 'Hardware', katBarang)) {
+            preserve = currentOpt.value;
+        }
+    }
+
+    refreshBarangOptions({ preserveValue: preserve, allowPreserveFallback: false });
+    syncSerialOptions();
+}
+
+function syncKategoriDariBarang() {
+    const jenisBarang = document.getElementById('jenis_barang');
+    const kategori = document.getElementById('kategori');
+    if (!jenisBarang || !kategori) return;
+
+    const opt = jenisBarang.options[jenisBarang.selectedIndex];
+    if (!opt || opt.value === '') return;
+
+    let katBarang = String(opt.dataset.kategori || '').trim();
+    if (katBarang === '') {
+        const master = getBarangMasterData(jenisBarang).find(function (item) {
+            return item.id === String(opt.value);
+        });
+        if (master) katBarang = master.kategori;
+    }
+    if (katBarang === '') return;
+
+    const current = kategori.value || 'Hardware';
+    if (isKategoriBarangCocok(current, katBarang)) return;
+
+    kategori.value = kategoriMasalahUntukBarang(katBarang);
+    refreshCustomSelect('kategori');
+    refreshBarangOptions({ preserveValue: opt.value, allowPreserveFallback: true });
+}
+
 // Aset boleh tanpa serial (NULL). Label pakai serial, fallback ke tipe lalu "Aset #id";
 // value unik agar tetap bisa dipilih di dropdown.
 function asetSerialLabel(aset) {
@@ -521,45 +623,92 @@ function asetSerialValue(aset) {
 function refreshBarangOptions(options) {
     options = options || {};
     const preserveValue = options.preserveValue != null ? String(options.preserveValue).trim() : '';
+    const allowPreserveFallback = options.allowPreserveFallback !== false;
 
     const select = document.getElementById('jenis_barang');
     const unit = document.getElementById('unit');
+    const kategoriSelect = document.getElementById('kategori');
     const hint = document.getElementById('barang-filter-hint');
     if (!select || !unit) return;
 
     if (!select._fullOptions) select._fullOptions = Array.from(select.options);
 
+    const masterData = getBarangMasterData(select);
+    const masterById = new Map(masterData.map(item => [item.id, item]));
+    const masterByName = new Map(masterData.map(item => [item.nama.toLowerCase(), item]));
+    const kategoriTiket = kategoriSelect && kategoriSelect.value ? kategoriSelect.value : 'Hardware';
+    // Kategori non-perangkat memakai master barang (boleh tanpa aset).
+    const useMaster = ['Aplikasi / SIMRS', 'Akun & Akses', 'Lainnya'].includes(kategoriTiket);
     const unitId = Number(unit.value || 0);
-    const asets = unitId ? getAsetData().filter(a => Number(a.id_ruangan) === unitId) : [];
-    const byBarang = new Map();
-    asets.forEach(a => {
-        if (!byBarang.has(String(a.id_barang))) byBarang.set(String(a.id_barang), a.nama_barang);
-    });
-    const hasAssets = byBarang.size > 0;
+
+    const entries = new Map();
+    if (useMaster) {
+        masterData.forEach(function (item) {
+            if (isKategoriBarangCocok(kategoriTiket, item.kategori)) {
+                entries.set(item.id, { nama: item.nama, kategori: item.kategori });
+            }
+        });
+    } else {
+        const asets = unitId ? getAsetData().filter(a => Number(a.id_ruangan) === unitId) : [];
+        asets.forEach(function (a) {
+            const idBarang = String(a.id_barang);
+            if (entries.has(idBarang)) return;
+            const master = masterById.get(idBarang);
+            const katBarang = String(a.kategori_barang || (master ? master.kategori : '') || '').trim();
+            if (!isKategoriBarangCocok(kategoriTiket, katBarang)) return;
+            entries.set(idBarang, { nama: a.nama_barang, kategori: katBarang });
+        });
+    }
 
     select.replaceChildren();
     const placeholder = new Option('— Tanpa aset / non-perangkat —', '');
     placeholder.selected = true;
     select.add(placeholder);
 
-    if (hasAssets) {
-        // Hanya jenis barang yang terdaftar sebagai aset di ruangan ini.
-        byBarang.forEach((name, idBarang) => select.add(new Option(name, idBarang)));
-    } else if (preserveValue !== '') {
-        // Mode edit laporan lama: pertahankan jenis barang yang sudah tersimpan.
-        const match = select._fullOptions.find(
-            o => o.textContent.trim().toLowerCase() === preserveValue.toLowerCase()
-        );
-        select.add(new Option(preserveValue, match ? match.value : '', false, true));
+    function appendEntry(id, nama, kategori) {
+        const opt = new Option(nama, id);
+        if (kategori) opt.dataset.kategori = kategori;
+        select.add(opt);
+        return opt;
+    }
+
+    entries.forEach(function (item, id) {
+        appendEntry(id, item.nama, item.kategori);
+    });
+
+    if (preserveValue !== '') {
+        let target = Array.from(select.options).find(function (opt) {
+            return opt.value !== '' && opt.value === preserveValue;
+        });
+        if (!target) {
+            target = Array.from(select.options).find(function (opt) {
+                return opt.value !== '' && opt.textContent.trim().toLowerCase() === preserveValue.toLowerCase();
+            });
+        }
+        if (target) {
+            select.value = target.value;
+        } else if (allowPreserveFallback) {
+            const master = masterById.get(preserveValue) || masterByName.get(preserveValue.toLowerCase());
+            const opt = appendEntry(master ? master.id : '', preserveValue, master ? master.kategori : '');
+            opt.selected = true;
+            select.value = opt.value;
+        }
     }
     select.disabled = false;
 
     if (hint) {
-        if (hasAssets) {
-            hint.textContent = 'Pilih jenis barang bila tiket terkait aset; biarkan tanpa aset untuk tiket non-perangkat.';
+        if (useMaster) {
+            hint.textContent = entries.size > 0
+                ? 'Pilih jenis barang sesuai kategori masalah; kategori ini boleh tanpa aset.'
+                : 'Belum ada master barang untuk kategori masalah ini. Tiket tetap bisa disimpan tanpa aset.';
             hint.style.display = 'block';
-        } else if (unitId && preserveValue === '') {
-            hint.textContent = 'Belum ada aset terdaftar di ruangan ini. Tiket tetap bisa disimpan tanpa aset.';
+        } else if (entries.size > 0) {
+            hint.textContent = 'Pilih jenis barang yang sesuai dengan aset di ruangan ini; biarkan tanpa aset untuk tiket non-perangkat.';
+            hint.style.display = 'block';
+        } else if (unitId) {
+            hint.textContent = preserveValue !== ''
+                ? 'Tidak ada aset dengan kategori masalah ini di ruangan; data lama tetap dipertahankan.'
+                : 'Belum ada aset dengan kategori masalah ini di ruangan. Tiket tetap bisa disimpan tanpa aset.';
             hint.style.display = 'block';
         } else {
             hint.style.display = 'none';

@@ -422,7 +422,7 @@ class laporankerusakanController
                 : null;
             // Laporan lama (sebelum wajib aset) tetap boleh disimpan tanpa id_aset.
             $allowNoAset = empty($existing['id_aset']);
-            [$data, $errors] = LaporanValidator::validate($this->conn, $input, $existingJenisPoli, $allowNoAset);
+            [$data, $errors] = LaporanValidator::validate($this->conn, $input, $existingJenisPoli, $allowNoAset, $existing);
 
             if ($errors) {
                 flash('error', implode(' ', $errors));

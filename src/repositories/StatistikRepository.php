@@ -366,12 +366,14 @@ class StatistikRepository
     }
 
     /**
-     * Rekap bulanan pengiriman perangkat ke vendor per kategori
-     * (Hardware, Printer, Scanner, CCTV) beserta total, persentase, dan peringkat 1-3.
+     * Rekap bulanan pengiriman perangkat ke vendor per kategori barang aktif.
+     * Kolom mengikuti master kategori_barang (urutan ASC, id ASC); kategori
+     * nonaktif yang masih memiliki data historis tetap ditambahkan agar tidak hilang.
      *
      * @return array{
-     *     rows: array<int, array{bulan:int, nama:string, hardware:int, printer:int, scanner:int, cctv:int, total:int, persen:float, rank:int}>,
-     *     totals: array{hardware:int, printer:int, scanner:int, cctv:int, total:int}
+     *     columns: array<int, array{id:int, nama:string}>,
+     *     rows: array<int, array{bulan:int, nama:string, counts:array<int,int>, total:int, persen:float, rank:int}>,
+     *     totals: array{by_category:array<int,int>, total:int}
      * }
      */
     public function monthlyKirimVendor(int $tahun): array
@@ -382,40 +384,40 @@ class StatistikRepository
             9 => 'SEPTEMBER', 10 => 'OKTOBER', 11 => 'NOVEMBER', 12 => 'DESEMBER',
         ];
 
-        $buckets = [];
-        for ($b = 1; $b <= 12; $b++) {
-            $buckets[$b] = [
-                'bulan'    => $b,
-                'nama'     => $namaBulan[$b],
-                'hardware' => 0,
-                'printer'  => 0,
-                'scanner'  => 0,
-                'cctv'     => 0,
-                'total'    => 0,
-                'persen'   => 0.0,
-                'rank'     => 0,
-            ];
-        }
-
         $start = sprintf('%04d-01-01', $tahun);
         $end   = sprintf('%04d-01-01', $tahun + 1);
 
+        // Kolom mengikuti master kategori barang yang aktif.
+        $columns = [];
+        $resKategori = $this->conn->query(
+            'SELECT id, nama FROM kategori_barang WHERE aktif = 1 ORDER BY urutan ASC, id ASC'
+        );
+        if ($resKategori) {
+            while ($kat = $resKategori->fetch_assoc()) {
+                $columns[(int) $kat['id']] = (string) $kat['nama'];
+            }
+        }
+
         $stmt = $this->conn->prepare(
             "SELECT MONTH(COALESCE(lk.tgl_kirim, lk.tanggal)) AS bulan,
-                    LOWER(TRIM(COALESCE(b.nama_barang, ''))) AS nama_barang,
+                    kb.id AS id_kategori,
+                    kb.nama AS nama_kategori,
                     COUNT(*) AS jumlah
              FROM laporan_kerusakan lk
              LEFT JOIN barang b ON lk.id_barang = b.id
+             LEFT JOIN kategori_barang kb ON kb.id = b.id_kategori
              WHERE (lk.kirim_status IN ('dikirim', 'diterima') OR lk.tgl_kirim IS NOT NULL)
                AND COALESCE(lk.tgl_kirim, lk.tanggal) >= ?
                AND COALESCE(lk.tgl_kirim, lk.tanggal) < ?
-             GROUP BY MONTH(COALESCE(lk.tgl_kirim, lk.tanggal)), LOWER(TRIM(COALESCE(b.nama_barang, '')))"
+             GROUP BY MONTH(COALESCE(lk.tgl_kirim, lk.tanggal)), kb.id, kb.nama"
         );
         $stmt->bind_param('ss', $start, $end);
         $stmt->execute();
         $res = $stmt->get_result();
 
-        $totals = ['hardware' => 0, 'printer' => 0, 'scanner' => 0, 'cctv' => 0, 'total' => 0];
+        $monthCounts = [];
+        $totalsByCategory = [];
+        $grandTotal = 0;
 
         while ($row = $res->fetch_assoc()) {
             $bulan = (int) $row['bulan'];
@@ -423,19 +425,35 @@ class StatistikRepository
                 continue;
             }
             $jumlah = (int) $row['jumlah'];
-            $nama = (string) $row['nama_barang'];
+            $idKategori = $row['id_kategori'] !== null ? (int) $row['id_kategori'] : 0;
+            $namaKategori = trim((string) ($row['nama_kategori'] ?? ''));
 
-            $kolom = match (true) {
-                str_contains($nama, 'printer') => 'printer',
-                str_contains($nama, 'scanner') => 'scanner',
-                str_contains($nama, 'cctv')    => 'cctv',
-                default                        => 'hardware',
-            };
+            if ($idKategori <= 0) {
+                $idKategori = 0;
+                if (!isset($columns[0])) {
+                    $columns[0] = 'Tanpa Kategori';
+                }
+            } elseif (!isset($columns[$idKategori])) {
+                // Kategori nonaktif/terhapus yang masih punya data historis.
+                $columns[$idKategori] = $namaKategori !== '' ? $namaKategori : 'Kategori #' . $idKategori;
+            }
 
-            $buckets[$bulan][$kolom] += $jumlah;
-            $buckets[$bulan]['total'] += $jumlah;
-            $totals[$kolom] += $jumlah;
-            $totals['total'] += $jumlah;
+            $monthCounts[$bulan][$idKategori] = ($monthCounts[$bulan][$idKategori] ?? 0) + $jumlah;
+            $totalsByCategory[$idKategori] = ($totalsByCategory[$idKategori] ?? 0) + $jumlah;
+            $grandTotal += $jumlah;
+        }
+
+        $buckets = [];
+        for ($b = 1; $b <= 12; $b++) {
+            $counts = $monthCounts[$b] ?? [];
+            $buckets[$b] = [
+                'bulan'  => $b,
+                'nama'   => $namaBulan[$b],
+                'counts' => $counts,
+                'total'  => array_sum($counts),
+                'persen' => 0.0,
+                'rank'   => 0,
+            ];
         }
 
         $distinctTotals = [];
@@ -447,7 +465,6 @@ class StatistikRepository
         $distinctTotals = array_values(array_unique($distinctTotals));
         rsort($distinctTotals);
 
-        $grandTotal = $totals['total'];
         foreach ($buckets as &$item) {
             $item['persen'] = $grandTotal > 0 ? ($item['total'] / $grandTotal * 100.0) : 0.0;
             if ($item['total'] > 0) {
@@ -459,9 +476,18 @@ class StatistikRepository
         }
         unset($item);
 
+        $columnList = [];
+        foreach ($columns as $id => $nama) {
+            $columnList[] = ['id' => (int) $id, 'nama' => $nama];
+        }
+
         return [
-            'rows'   => array_values($buckets),
-            'totals' => $totals,
+            'columns' => $columnList,
+            'rows'    => array_values($buckets),
+            'totals'  => [
+                'by_category' => $totalsByCategory,
+                'total'       => $grandTotal,
+            ],
         ];
     }
 }

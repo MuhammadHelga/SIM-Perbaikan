@@ -318,6 +318,74 @@ body {
     color: #b91c1c;
 }
 
+.aset-status--aktif {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+/* Modal kelola kategori barang */
+.kategori-form-row {
+    grid-template-columns: minmax(0, 2fr) minmax(110px, 1fr);
+}
+
+.kategori-form-actions {
+    margin-top: 0;
+}
+
+.kategori-list-section {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 16px;
+}
+
+.kategori-list-section .form-section-title {
+    margin: 0 0 10px;
+}
+
+.kategori-table-wrap {
+    max-height: 260px;
+    overflow: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.kategori-table th,
+.kategori-table td {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+}
+
+.kategori-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.kategori-usage {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 0.7rem;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+[data-theme='dark'] .kategori-list-section {
+    border-top-color: var(--border);
+}
+
+[data-theme='dark'] .kategori-table-wrap {
+    border-color: var(--border);
+}
+
+[data-theme='dark'] .kategori-usage {
+    color: var(--muted);
+}
+
+@media (max-width: 560px) {
+    .kategori-form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Tombol Batal di modal (kelas btn-outline dipakai bareng modal laporan) */
 .btn-outline {
     background: #f1f5f9;

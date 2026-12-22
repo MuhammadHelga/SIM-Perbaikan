@@ -48,14 +48,32 @@ abstract class DatabaseTestCase extends TestCase
         return (int) $this->conn->insert_id;
     }
 
-    protected function createBarang(string $nama = 'Komputer Uji', ?string $kode = null): int
+    protected function createBarang(string $nama = 'Komputer Uji', ?string $kode = null, string $kategoriNama = 'Hardware'): int
     {
         $kode ??= strtoupper($this->unique('BRG'));
-        $kategori = 'Uji';
+        $idKategori = null;
+
+        if ($kategoriNama !== '') {
+            $stmt = $this->conn->prepare('SELECT id FROM kategori_barang WHERE nama = ? LIMIT 1');
+            $stmt->bind_param('s', $kategoriNama);
+            $stmt->execute();
+            $found = $stmt->get_result()->fetch_assoc();
+            if ($found) {
+                $idKategori = (int) $found['id'];
+            } else {
+                $stmt = $this->conn->prepare(
+                    'INSERT INTO kategori_barang (nama, urutan) VALUES (?, (SELECT COALESCE(MAX(urutan), 0) + 1 FROM (SELECT urutan FROM kategori_barang) AS k))'
+                );
+                $stmt->bind_param('s', $kategoriNama);
+                $stmt->execute();
+                $idKategori = (int) $this->conn->insert_id;
+            }
+        }
+
         $stmt = $this->conn->prepare(
-            'INSERT INTO barang (kode_barang, nama_barang, kategori) VALUES (?, ?, ?)'
+            'INSERT INTO barang (kode_barang, nama_barang, kategori, id_kategori) VALUES (?, ?, ?, ?)'
         );
-        $stmt->bind_param('sss', $kode, $nama, $kategori);
+        $stmt->bind_param('sssi', $kode, $nama, $kategoriNama, $idKategori);
         $stmt->execute();
 
         return (int) $this->conn->insert_id;

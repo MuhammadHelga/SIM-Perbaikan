@@ -12,7 +12,8 @@ final class LaporanValidator
         mysqli $conn,
         array $input,
         ?string $existingJenisPoli = null,
-        bool $allowNoAset = false
+        bool $allowNoAset = false,
+        ?array $existingRow = null
     ): array {
         $statusList = ['Pending', 'Proses', 'Selesai'];
         $errors     = [];
@@ -36,9 +37,23 @@ final class LaporanValidator
 
         // Jenis barang opsional: tiket non-perangkat (SIMRS, akun, jaringan, dll)
         // boleh dibuat tanpa barang/aset.
-        if ($barangId > 0 && !self::idExists($conn, 'barang', $barangId)) {
-            $errors[] = 'Jenis barang tidak valid.';
-        } elseif ($barangId <= 0) {
+        $barangKategori = null;
+        if ($barangId > 0) {
+            $stmt = $conn->prepare(
+                "SELECT COALESCE(kb.nama, b.kategori) AS kategori_barang
+                 FROM barang b
+                 LEFT JOIN kategori_barang kb ON kb.id = b.id_kategori
+                 WHERE b.id = ? LIMIT 1"
+            );
+            $stmt->bind_param('i', $barangId);
+            $stmt->execute();
+            $barangRow = $stmt->get_result()->fetch_assoc();
+            if (!$barangRow) {
+                $errors[] = 'Jenis barang tidak valid.';
+            } else {
+                $barangKategori = trim((string) ($barangRow['kategori_barang'] ?? ''));
+            }
+        } else {
             $barangId = 0;
         }
         $namaRuangan = null;
@@ -53,6 +68,13 @@ final class LaporanValidator
 
         if (!in_array($kategori, tiketKategoriOptions(), true)) {
             $errors[] = 'Kategori tiket tidak valid.';
+        } elseif ($barangId > 0 && $barangKategori !== null) {
+            $legacyPair = $existingRow !== null
+                && (int) ($existingRow['id_barang'] ?? 0) === $barangId
+                && (string) ($existingRow['kategori'] ?? '') === $kategori;
+            if (!$legacyPair && !tiketKategoriBarangCocok($kategori, $barangKategori)) {
+                $errors[] = 'Jenis barang tidak sesuai dengan kategori masalah.';
+            }
         }
 
         // Bila aset dipilih: pastikan cocok dengan unit & barang, lalu isi serial

@@ -1,34 +1,47 @@
 <?php
 /**
- * Tabel rekap bulanan pengiriman perangkat ke vendor (Hardware, Printer, Scanner, CCTV).
+ * Tabel rekap bulanan pengiriman perangkat ke vendor berdasarkan kategori barang.
+ * Kolom kategori mengikuti master kategori barang yang aktif.
  * Dipakai bersama oleh DashboardView.php dan DashboardCetakView.php.
  *
  * @var int   $vendorTahun
  * @var array $kirimVendor hasil StatistikRepository::monthlyKirimVendor()
  */
 $vendorTahun = (int) ($vendorTahun ?? date('Y'));
-$kirimVendor = $kirimVendor ?? ['rows' => [], 'totals' => ['hardware' => 0, 'printer' => 0, 'scanner' => 0, 'cctv' => 0, 'total' => 0]];
-$vendorRows  = $kirimVendor['rows'] ?? [];
-$vendorTot   = $kirimVendor['totals'] ?? ['hardware' => 0, 'printer' => 0, 'scanner' => 0, 'cctv' => 0, 'total' => 0];
-$grandTotal  = (int) ($vendorTot['total'] ?? 0);
+$kirimVendor = $kirimVendor ?? [
+    'columns' => [],
+    'rows'    => [],
+    'totals'  => ['by_category' => [], 'total' => 0],
+];
+$vendorColumns = $kirimVendor['columns'] ?? [];
+$vendorRows    = $kirimVendor['rows'] ?? [];
+$vendorTotals  = $kirimVendor['totals'] ?? ['by_category' => [], 'total' => 0];
+$vendorTotByCat = $vendorTotals['by_category'] ?? [];
+$grandTotal    = (int) ($vendorTotals['total'] ?? 0);
+$categoryCount = count($vendorColumns);
+$totalColumns  = max(1, $categoryCount) + 3; // BULAN + kategori + TOTAL + PROSENTASE
 ?>
 <div class="vendor-report-wrap">
     <table class="vendor-table">
         <thead>
             <tr class="vendor-table__banner">
-                <th colspan="7">PERBAIKAN PERANGKAT IT RS AL-HUDA TAHUN <?= $vendorTahun ?> KIRIM VENDOR</th>
+                <th colspan="<?= $totalColumns ?>">PERBAIKAN PERANGKAT IT RS AL-HUDA TAHUN <?= $vendorTahun ?> KIRIM VENDOR</th>
             </tr>
             <tr class="vendor-table__head">
                 <th rowspan="2" class="vendor-col-bulan">BULAN</th>
-                <th colspan="4">JUMLAH PERBAIKAN</th>
+                <th colspan="<?= max(1, $categoryCount) ?>">JUMLAH PERBAIKAN</th>
                 <th rowspan="2" class="vendor-col-total">TOTAL</th>
                 <th rowspan="2" class="vendor-col-persen">PROSENTASE</th>
             </tr>
             <tr class="vendor-table__subhead">
-                <th>HARDWARE</th>
-                <th>PRINTER</th>
-                <th>SCANNER</th>
-                <th>CCTV</th>
+                <?php if ($vendorColumns): ?>
+                    <?php foreach ($vendorColumns as $col): ?>
+                        <?php $colNama = (string) ($col['nama'] ?? ''); ?>
+                        <th><?= htmlspecialchars(function_exists('mb_strtoupper') ? mb_strtoupper($colNama, 'UTF-8') : strtoupper($colNama), ENT_QUOTES, 'UTF-8') ?></th>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <th>TANPA KATEGORI</th>
+                <?php endif; ?>
             </tr>
         </thead>
         <tbody>
@@ -42,13 +55,17 @@ $grandTotal  = (int) ($vendorTot['total'] ?? 0);
                         default => '',
                     };
                     $persen = number_format((float) ($vRow['persen'] ?? 0), 1, ',', '.') . '%';
+                    $counts = $vRow['counts'] ?? [];
                 ?>
                 <tr class="<?= $rowClass ?>">
                     <td class="vendor-cell-bulan"><?= htmlspecialchars((string) ($vRow['nama'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= (int) ($vRow['hardware'] ?? 0) ?></td>
-                    <td><?= (int) ($vRow['printer'] ?? 0) ?></td>
-                    <td><?= (int) ($vRow['scanner'] ?? 0) ?></td>
-                    <td><?= (int) ($vRow['cctv'] ?? 0) ?></td>
+                    <?php foreach ($vendorColumns as $col): ?>
+                        <?php $cid = (int) ($col['id'] ?? 0); ?>
+                        <td><?= (int) ($counts[$cid] ?? 0) ?></td>
+                    <?php endforeach; ?>
+                    <?php if (!$vendorColumns): ?>
+                        <td><?= (int) ($vRow['total'] ?? 0) ?></td>
+                    <?php endif; ?>
                     <td class="vendor-cell-summary"><?= (int) ($vRow['total'] ?? 0) ?></td>
                     <td class="vendor-cell-summary"><?= $persen ?></td>
                 </tr>
@@ -57,10 +74,13 @@ $grandTotal  = (int) ($vendorTot['total'] ?? 0);
         <tfoot>
             <tr class="vendor-table__foot">
                 <td>JUMLAH</td>
-                <td><?= (int) ($vendorTot['hardware'] ?? 0) ?></td>
-                <td><?= (int) ($vendorTot['printer'] ?? 0) ?></td>
-                <td><?= (int) ($vendorTot['scanner'] ?? 0) ?></td>
-                <td><?= (int) ($vendorTot['cctv'] ?? 0) ?></td>
+                <?php foreach ($vendorColumns as $col): ?>
+                    <?php $cid = (int) ($col['id'] ?? 0); ?>
+                    <td><?= (int) ($vendorTotByCat[$cid] ?? 0) ?></td>
+                <?php endforeach; ?>
+                <?php if (!$vendorColumns): ?>
+                    <td><?= $grandTotal ?></td>
+                <?php endif; ?>
                 <td><?= $grandTotal ?></td>
                 <td><?= $grandTotal > 0 ? '100,0%' : '0,0%' ?></td>
             </tr>
