@@ -574,10 +574,10 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
     .sheet { margin: 0 auto; }
   }
   @media print {
-    @page { size: 210mm 148mm; margin: 0; }
-    html, body { width: 210mm; min-height: 148mm; margin: 0; padding: 0; }
+    @page { size: 210mm 148mm; margin: 4mm; }
+    html, body { width: auto; height: auto; min-height: 0; margin: 0; padding: 0; }
     body { font-size: 8.6pt; }
-    .sheet { width: 202mm; min-height: 139mm; margin: 4mm auto; padding: 4mm 4.5mm; }
+    .sheet { width: 100%; min-height: 136mm; margin: 0; padding: 3.5mm 4.5mm; }
   }
 </style>
 </head>
