@@ -93,37 +93,40 @@ function isSuratTindakLanjutLainnyaChecked() {
     return Boolean(other && other.checked);
 }
 
-/**
- * Buat string teks TTE multi-baris standar RS Al-Huda
- * Contoh hasil scan HP:
- *   Dikeluarkan di RUMAH SAKIT AL- HUDA,
- *   Kabupaten/Kota BANYUWANGI
- *   Ditandatangani secara elektronik oleh Dovin Wulandari
- *   Petugas Laboratorium
- */
-function buildTteQrText(nama, jabatan) {
-    const instansi = window.SURAT_INSTANSI || {};
-    const namaRs = instansi.nama || 'RUMAH SAKIT AL- HUDA';
-    const kotaRs = instansi.kota || 'Kabupaten/Kota BANYUWANGI';
-    const cleanNama = (nama || 'Petugas').trim();
-    const cleanJabatan = (jabatan || 'Petugas Unit IT').trim();
-
-    return [
-        `Dikeluarkan di ${namaRs},`,
-        kotaRs,
-        `Ditandatangani secara elektronik oleh`,
-        `Nama: ${cleanNama}`,
-        `Jabatan: ${cleanJabatan}`
-    ].join('\n');
+function formatTteTanggal(value) {
+    const raw = String(value || '').trim();
+    if (raw === '') {
+        const now = new Date();
+        const dd = String(now.getDate()).padStart(2, '0');
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        return `${dd}-${mm}-${now.getFullYear()}`;
+    }
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+    if (match) {
+        return `${match[3]}-${match[2]}-${match[1]}`;
+    }
+    const date = new Date(raw);
+    if (isNaN(date.getTime())) return raw;
+    const dd = String(date.getDate()).padStart(2, '0');
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    return `${dd}-${mm}-${date.getFullYear()}`;
 }
 
-function buildSuratVerifyUrl(id, token, signerKabag) {
-    const origin = String(window.location.origin || '').replace(/\/$/, '');
-    const base = String(window.BASE_URL || '').replace(/\/$/, '');
-    let url = `${origin}${base}/surat/verifikasi/${encodeURIComponent(String(id))}`
-        + `?token=${encodeURIComponent(String(token || ''))}`;
-    if (signerKabag) url += '&signer=kabag';
-    return url;
+/**
+ * Buat teks TTE yang tampil saat QR/barcode dipindai.
+ * Format: instansi, nama penandatangan, dan tanggal surat (dd-mm-yyyy).
+ */
+function buildTteQrText(nama, tanggal) {
+    const instansi = window.SURAT_INSTANSI || {};
+    const namaRs = (instansi.nama || 'RUMAH SAKIT AL- HUDA').trim();
+    const kotaRs = (instansi.kota || 'Kabupaten/Kota BANYUWANGI').trim();
+    const cleanNama = String(nama || 'Petugas Unit IT').trim();
+
+    return [
+        `Dikeluarkan di ${namaRs}, ${kotaRs}`,
+        `Ditandatangani secara elektronik oleh ${cleanNama}`,
+        formatTteTanggal(tanggal)
+    ].join('\n');
 }
 
 function refreshSuratQrs(callback) {
@@ -134,21 +137,17 @@ function refreshSuratQrs(callback) {
         return;
     }
 
-    const verifyToken = row.verify_token ? String(row.verify_token) : '';
     const namaPelapor = (document.getElementById('suratNamaPelapor') ? document.getElementById('suratNamaPelapor').value.trim() : '') || (row.nama_pelapor || '');
-    const jabatanPelapor = (document.getElementById('suratJabatan') ? document.getElementById('suratJabatan').value.trim() : '') || (row.jabatan_pelapor || 'Petugas Unit IT');
-    // QR utama mengarah ke halaman verifikasi bertoken; teks TTE lama hanya fallback
-    // untuk laporan lama yang belum punya token verifikasi.
-    const qrTextPelapor = verifyToken
-        ? buildSuratVerifyUrl(id, verifyToken, false)
-        : buildTteQrText(namaPelapor, jabatanPelapor);
+    const tglSurat = (document.getElementById('suratTglSurat') ? document.getElementById('suratTglSurat').value.trim() : '') || (row.tgl_surat || '');
+    // QR berisi teks TTE (instansi, nama penandatangan, tanggal) agar hasil scan
+    // langsung terbaca sebagai teks biasa.
+    const qrTextPelapor = buildTteQrText(namaPelapor, tglSurat);
 
     const isAcc = (row.acc_status || '') === 'diacc';
     const signer2 = window.SURAT_SIGNER2 || {};
     const kabagName = isAcc ? (row.nama_kabag || signer2.nama || '') : '';
-    const kabagJabatan = isAcc ? (row.jabatan_kabag || signer2.jabatan || 'Kabag. Fasilitas dan Keselamatan') : '';
     const qrTextKabag = isAcc && kabagName
-        ? (verifyToken ? buildSuratVerifyUrl(id, verifyToken, true) : buildTteQrText(kabagName, kabagJabatan))
+        ? buildTteQrText(kabagName, tglSurat)
         : '';
 
     const host = window.location.origin;
@@ -628,9 +627,9 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
   .signatures { display: flex; justify-content: space-between; gap: 24px; margin: auto 24px 0; padding-top: 3px; align-items: flex-start; }
   .sig-block { width: 44%; text-align: center; }
   .sig-title, .sig-jabatan { line-height: 1.3; min-height: 12px; }
-  .qr-wrap { height: 56px; display: flex; align-items: center; justify-content: center; margin: 1px 0; }
-  .qr-wrap img { display: block; width: 54px; height: 54px; }
-  .sig-pending { height: 56px; display: flex; align-items: center; justify-content: center; padding: 0 10px; font-size: 7.5pt; font-style: italic; line-height: 1.3; }
+  .qr-wrap { height: 82px; display: flex; align-items: center; justify-content: center; margin: 1px 0; }
+  .qr-wrap img { display: block; width: 80px; height: 80px; }
+  .sig-pending { height: 82px; display: flex; align-items: center; justify-content: center; padding: 0 10px; font-size: 7.5pt; font-style: italic; line-height: 1.3; }
   .sig-name { font-weight: 700; line-height: 1.3; }
   .footer-note { display: flex; justify-content: space-between; gap: 12px; margin-top: 3px; font-size: 6.5pt; font-style: italic; color: #333; line-height: 1.25; }
   @media screen {
@@ -638,10 +637,10 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
     .sheet { margin: 0 auto; }
   }
   @media print {
-    @page { margin: 4mm; }
+    @page { margin: 3.5mm; }
     html, body { width: auto; height: auto; min-height: 0; margin: 0; padding: 0; }
     body { font-size: 8.6pt; }
-    .sheet { width: 202mm; max-width: 100%; min-height: 136mm; margin: 0 auto; padding: 3.5mm 4.5mm; }
+    .sheet { width: 202mm; max-width: 100%; min-height: 136mm; margin: 0 auto; padding: 3mm 4.5mm; }
   }
 </style>
 </head>

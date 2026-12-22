@@ -86,7 +86,7 @@ $suratUserList = array_values(array_filter(
                         <label for="suratTglSurat">Tanggal Surat <span class="req">*</span></label>
                         <div class="surat-input-wrap">
                             <span class="material-symbols-outlined">calendar_today</span>
-                            <input type="date" id="suratTglSurat">
+                            <input type="date" id="suratTglSurat" onchange="refreshSuratQrs()">
                         </div>
                     </div>
                     <div class="surat-group">

@@ -21,7 +21,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     window.drawQrWithLogo = function (canvas, text, logoSrc, callback) {
         if (!canvas || typeof window.qrcode !== 'function') return;
 
-        var qr = window.qrcode(0, 'H');
+        var qr = window.qrcode(0, 'M');
         qr.addData(text);
         qr.make();
 
@@ -56,13 +56,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var logoImg = new Image();
         logoImg.crossOrigin = 'Anonymous';
         logoImg.onload = function () {
-            var logoArea = Math.floor(size * 0.20);
+            var logoArea = Math.floor(size * 0.16);
             var logoScale = Math.min(logoArea / logoImg.naturalWidth, logoArea / logoImg.naturalHeight);
             var logoWidth = Math.floor(logoImg.naturalWidth * logoScale);
             var logoHeight = Math.floor(logoImg.naturalHeight * logoScale);
             var logoX = Math.floor((size - logoWidth) / 2);
             var logoY = Math.floor((size - logoHeight) / 2);
-            var platePadding = Math.max(5, Math.floor(size * 0.018));
+            var platePadding = Math.max(4, Math.floor(size * 0.014));
             var plateSize = logoArea + platePadding * 2;
             var plateX = Math.floor((size - plateSize) / 2);
             var plateY = Math.floor((size - plateSize) / 2);
