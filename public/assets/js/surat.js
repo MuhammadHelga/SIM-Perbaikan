@@ -582,7 +582,7 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: #fff; }
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 8.6pt; line-height: 1.3; color: #111; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 8.6pt; line-height: 1.25; color: #111; }
   .sheet {
     width: 100%;
     min-height: 140mm;
@@ -597,41 +597,41 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
     grid-template-columns: 68px minmax(0, 1fr) 68px;
     align-items: center;
     gap: 4px;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
   }
   .kop-logo { grid-column: 1; justify-self: start; width: 58px; height: auto; max-height: 66px; object-fit: contain; }
   .kop-title { grid-column: 2; text-align: center; }
   .kop-title h1 { font-size: 11pt; font-weight: 700; line-height: 1.15; letter-spacing: 0.1px; }
   .kop-nomor { font-size: 9.5pt; margin-top: 2px; }
-  .top-grid { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr); gap: 4mm; align-items: start; margin-bottom: 6px; }
-  .date-row, .data-row { display: grid; line-height: 1.4; }
+  .top-grid { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr); gap: 4mm; align-items: start; margin-bottom: 4px; }
+  .date-row, .data-row { display: grid; line-height: 1.32; }
   .date-row { grid-template-columns: 150px 8px minmax(0, 1fr); }
   .data-row { grid-template-columns: 82px 8px minmax(0, 1fr); }
   .date-row > span:first-child { white-space: nowrap; }
-  .job-title, .followup-title { font-weight: 700; margin-bottom: 2px; }
-  .job-types { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 3px 14px; }
-  .asset-grid { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr); gap: 4mm; margin-bottom: 6px; }
+  .job-title, .followup-title { font-weight: 700; margin-bottom: 1px; }
+  .job-types { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 2px 14px; }
+  .asset-grid { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr); gap: 4mm; margin-bottom: 4px; }
   .asset-col { min-width: 0; }
   .check-option { display: inline-flex; align-items: center; gap: 4px; min-height: 12px; white-space: nowrap; }
   .check-box { width: 11px; height: 11px; border: 1px solid #222; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 11px; font-size: 9px; font-weight: 700; line-height: 1; }
   .box { border: 1px solid #222; }
-  .box-title { font-weight: 700; padding: 2px 5px; border-bottom: 1px solid #222; line-height: 1.3; }
-  .box-content { padding: 3px 5px; min-height: 42px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; }
-  .box-content.note { min-height: 22px; }
-  .damage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 4px; }
-  .box--keterangan { margin-bottom: 4px; }
-  .followup-block { margin-bottom: 2px; }
-  .followup-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 2px 18px; }
+  .box-title { font-weight: 700; padding: 1px 5px; border-bottom: 1px solid #222; line-height: 1.2; }
+  .box-content { padding: 2px 5px; min-height: 38px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.28; }
+  .box-content.note { min-height: 20px; }
+  .damage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 2px; }
+  .box--keterangan { margin-bottom: 2px; }
+  .followup-block { margin-bottom: 1px; }
+  .followup-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 1px 18px; }
   .followup-grid .check-option { min-width: 0; white-space: normal; align-items: flex-start; }
   .followup-grid .check-box { margin-top: 2px; }
-  .signatures { display: flex; justify-content: space-between; gap: 24px; margin: auto 24px 0; padding-top: 3px; align-items: flex-start; }
+  .signatures { display: flex; justify-content: space-between; gap: 24px; margin: auto 24px 0; padding-top: 2px; align-items: flex-start; }
   .sig-block { width: 44%; text-align: center; }
-  .sig-title, .sig-jabatan { line-height: 1.3; min-height: 12px; }
-  .qr-wrap { height: 82px; display: flex; align-items: center; justify-content: center; margin: 1px 0; }
-  .qr-wrap img { display: block; width: 80px; height: 80px; }
-  .sig-pending { height: 82px; display: flex; align-items: center; justify-content: center; padding: 0 10px; font-size: 7.5pt; font-style: italic; line-height: 1.3; }
-  .sig-name { font-weight: 700; line-height: 1.3; }
-  .footer-note { display: flex; justify-content: space-between; gap: 12px; margin-top: 3px; font-size: 6.5pt; font-style: italic; color: #333; line-height: 1.25; }
+  .sig-title, .sig-jabatan { line-height: 1.25; min-height: 11px; }
+  .qr-wrap { height: 72px; display: flex; align-items: center; justify-content: center; margin: 0; }
+  .qr-wrap img { display: block; width: 70px; height: 70px; }
+  .sig-pending { height: 72px; display: flex; align-items: center; justify-content: center; padding: 0 10px; font-size: 7.5pt; font-style: italic; line-height: 1.3; }
+  .sig-name { font-weight: 700; line-height: 1.25; }
+  .footer-note { display: flex; justify-content: space-between; gap: 12px; margin-top: 2px; font-size: 6.5pt; font-style: italic; color: #333; line-height: 1.25; }
   @media screen {
     body { padding: 10px; }
     .sheet { margin: 0 auto; }
@@ -640,7 +640,7 @@ function buildSuratHtml({ nomor, namaPelapor, jabatan, keterangan, jenisPekerjaa
     @page { margin: 3.5mm; }
     html, body { width: auto; height: auto; min-height: 0; margin: 0; padding: 0; }
     body { font-size: 8.6pt; }
-    .sheet { width: 202mm; max-width: 100%; min-height: 136mm; margin: 0 auto; padding: 3mm 4.5mm; }
+    .sheet { width: 202mm; max-width: 100%; min-height: 136mm; margin: 0 auto; padding: 2.5mm 4.5mm; }
   }
 </style>
 </head>
